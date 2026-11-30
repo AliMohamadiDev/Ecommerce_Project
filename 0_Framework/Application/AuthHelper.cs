@@ -24,7 +24,7 @@ public class AuthHelper : IAuthHelper
 
     public string CurrentAccountRole()
         => IsAuthenticated()
-            ? HttpContext.User.FindFirstValue(ClaimTypes.Role) ?? string.Empty
+            ? HttpContext.User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty
             : string.Empty;
 
     public async Task SignInAsync(AuthViewModel account)
@@ -62,15 +62,15 @@ public class AuthHelper : IAuthHelper
             return result;
 
         var claims = HttpContext.User;
-        if (long.TryParse(claims.FindFirstValue("AccountId"), out var id))
+        if (long.TryParse(claims.FindFirst("AccountId")?.Value, out var id))
             result.Id = id;
-        if (long.TryParse(claims.FindFirstValue(ClaimTypes.Role), out var roleId))
+        if (long.TryParse(claims.FindFirst(ClaimTypes.Role)?.Value, out var roleId))
             result.RoleId = roleId;
 
-        result.Username = claims.FindFirstValue("Username") ?? string.Empty;
-        result.Fullname = claims.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+        result.Username = claims.FindFirst("Username")?.Value ?? string.Empty;
+        result.Fullname = claims.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty;
         result.Role = Roles.GetRoleBy(result.RoleId);
-        result.ProfilePhoto = claims.FindFirstValue("ProfilePhoto") ?? string.Empty;
+        result.ProfilePhoto = claims.FindFirst("ProfilePhoto")?.Value ?? string.Empty;
         return result;
     }
 
@@ -79,7 +79,7 @@ public class AuthHelper : IAuthHelper
         if (!IsAuthenticated())
             return new List<int>();
 
-        var json = HttpContext.User.FindFirstValue("Permissions");
+        var json = HttpContext.User.FindFirst("Permissions")?.Value;
         if (string.IsNullOrWhiteSpace(json))
             return new List<int>();
 
@@ -96,7 +96,7 @@ public class AuthHelper : IAuthHelper
     public long CurrentAccountId()
     {
         return IsAuthenticated() &&
-               long.TryParse(HttpContext.User.FindFirstValue("AccountId"), out var id)
+               long.TryParse(HttpContext.User.FindFirst("AccountId")?.Value, out var id)
             ? id
             : 0;
     }
