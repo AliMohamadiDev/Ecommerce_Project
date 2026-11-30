@@ -1,4 +1,4 @@
-﻿using _0_Framework.Application;
+using _0_Framework.Application;
 using _01_LampshadeQuery.Contracts.Article;
 using _01_LampshadeQuery.Contracts.Comment;
 using BlogManagement.Infrastructure.EFCore;
@@ -9,6 +9,9 @@ namespace _01_LampshadeQuery.Query;
 
 public class ArticleQuery : IArticleQuery
 {
+    private const int MaximumLatestArticles = 6;
+    private const int MaximumDisplayedComments = 100;
+
     private readonly BlogContext _blogContext;
     private readonly CommentContext _commentContext;
 
@@ -21,8 +24,10 @@ public class ArticleQuery : IArticleQuery
     public List<ArticleQueryModel> LatestArticles()
     {
         return _blogContext.Articles
-            .Include(x => x.Category)
+            .AsNoTracking()
             .Where(x => x.PublishDate <= DateTime.Now)
+            .OrderByDescending(x => x.PublishDate)
+            .Take(MaximumLatestArticles)
             .Select(x => new ArticleQueryModel
             {
                 Title = x.Title,
@@ -32,13 +37,17 @@ public class ArticleQuery : IArticleQuery
                 PictureTitle = x.PictureTitle,
                 PublishDate = x.PublishDate.ToFarsi(),
                 ShortDescription = x.ShortDescription
-            }).ToList();
+            })
+            .ToList();
     }
 
-    public ArticleQueryModel GetArticleDetails(string slug)
+    public ArticleQueryModel? GetArticleDetails(string slug)
     {
+        if (string.IsNullOrWhiteSpace(slug))
+            return null;
+
         var article = _blogContext.Articles
-            .Include(x => x.Category)
+            .AsNoTracking()
             .Where(x => x.PublishDate <= DateTime.Now)
             .Select(x => new ArticleQueryModel
             {
@@ -57,15 +66,26 @@ public class ArticleQuery : IArticleQuery
                 PictureTitle = x.PictureTitle,
                 PublishDate = x.PublishDate.ToFarsi(),
                 ShortDescription = x.ShortDescription
-            }).FirstOrDefault(x => x.Slug == slug)!;
+            })
+            .FirstOrDefault(x => x.Slug == slug);
 
-        article.keywordList = article.Keywords.Split(",").ToList();
+        if (article is null)
+            return null;
+
+        article.keywordList = string.IsNullOrWhiteSpace(article.Keywords)
+            ? new List<string>()
+            : article.Keywords.Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
         var comments = _commentContext.Comments
-            .Where(x => !x.IsCanceled)
-            .Where(x => x.IsConfirmed)
-            .Where(x => x.Type == CommentType.Article)
-            .Where(x => x.OwnerRecordId == article.Id)
+            .AsNoTracking()
+            .Where(x => !x.IsCanceled &&
+                        x.IsConfirmed &&
+                        x.Type == CommentType.Article &&
+                        x.OwnerRecordId == article.Id)
+            .OrderByDescending(x => x.Id)
+            .Take(MaximumDisplayedComments)
             .Select(x => new CommentQueryModel
             {
                 Id = x.Id,
@@ -73,18 +93,13 @@ public class ArticleQuery : IArticleQuery
                 Name = x.Name,
                 ParentId = x.ParentId,
                 CreationDate = x.CreationDate.ToFarsi()
-            }).OrderByDescending(x => x.Id).ToList();
+            })
+            .ToList();
 
-        foreach (var comment in comments)
-        {
-            if (comment.ParentId > 0)
-            {
-                comment.ParentName = comments.FirstOrDefault(x => x.Id == comment.ParentId)!.Name;
-            }
-        }
+        foreach (var comment in comments.Where(x => x.ParentId > 0))
+            comment.ParentName = comments.FirstOrDefault(x => x.Id == comment.ParentId)?.Name ?? string.Empty;
 
         article.Comments = comments;
-
         return article;
     }
 }

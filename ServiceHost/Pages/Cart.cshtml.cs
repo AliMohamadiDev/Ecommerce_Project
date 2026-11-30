@@ -1,73 +1,116 @@
-using _01_LampshadeQuery.Contracts.Product;
+using System.Text.Json;
+using _01_LampshadeQuery.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Nancy.Json;
 using ShopManagement.Application.Contracts.Order;
 
-namespace ServiceHost.Pages
+namespace ServiceHost.Pages;
+
+public class CartModel : PageModel
 {
-    public class CartModel : PageModel
+    public const string CookieName = "cart-items";
+    private static readonly JsonSerializerOptions CartJsonOptions = new()
     {
-        public const string CookieName = "cart-items";
-        public List<CartItem> CartItems;
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 8
+    };
 
-        private readonly IProductQuery _productQuery;
+    public List<CartItem> CartItems { get; private set; } = new();
 
-        public CartModel(IProductQuery productQuery)
+    private readonly ICartCalculatorService _cartCalculatorService;
+
+    public CartModel(ICartCalculatorService cartCalculatorService)
+    {
+        _cartCalculatorService = cartCalculatorService;
+    }
+
+    public IActionResult OnGet()
+    {
+        if (!TryReadCart(out var requestedItems))
+            return Page();
+
+        try
+        {
+            CartItems = _cartCalculatorService.ComputeCart(requestedItems).Items;
+        }
+        catch (ArgumentException)
         {
             CartItems = new List<CartItem>();
-            _productQuery = productQuery;
-        }
-
-        public void OnGet()
-        {
-            var serializer = new JavaScriptSerializer();
-            var value = Request.Cookies[CookieName];
-
-            if (value is null)
-            {
-                RedirectToPage("/Index");
-                return;
-            }
-
-            var cartItems = serializer.Deserialize<List<CartItem>>(value);
-            foreach (var item in cartItems)
-                item.CalculateTotalItemPrice();
-
-            CartItems = _productQuery.CheckInventoryStatus(cartItems);
-        }
-
-        public IActionResult OnGetRemoveFromCart(long id)
-        {
-            var serializer = new JavaScriptSerializer();
-            var value = Request.Cookies[CookieName];
             Response.Cookies.Delete(CookieName);
-            var cartItems = serializer.Deserialize<List<CartItem>>(value);
-            var itemToRemove = cartItems.FirstOrDefault(x => x.Id == id);
-            cartItems.Remove(itemToRemove);
-            var options = new CookieOptions {Expires = DateTimeOffset.Now.AddDays(2)};
-            var newCookie = serializer.Serialize(cartItems);
-            Response.Cookies.Append(CookieName, newCookie);
+        }
+
+        return Page();
+    }
+
+    public IActionResult OnPostRemoveFromCart(long id)
+    {
+        if (TryReadCart(out var requestedItems))
+        {
+            requestedItems.RemoveAll(x => x.Id == id);
+            WriteCartCookie(requestedItems);
+        }
+
+        return RedirectToPage("/Cart");
+    }
+
+    public IActionResult OnPostGoToCheckOut()
+    {
+        if (!TryReadCart(out var requestedItems) || requestedItems.Count == 0)
+            return RedirectToPage("/Cart");
+
+        try
+        {
+            var cart = _cartCalculatorService.ComputeCart(requestedItems);
+            if (cart.Items.Count == 0 || cart.Items.Any(x => !x.IsInStock))
+                return RedirectToPage("/Cart");
+        }
+        catch (ArgumentException)
+        {
+            Response.Cookies.Delete(CookieName);
             return RedirectToPage("/Cart");
         }
 
-        public IActionResult OnGetGoToCheckOut()
+        return RedirectToPage("/Checkout");
+    }
+
+    private bool TryReadCart(out List<CartItem> items)
+    {
+        items = new List<CartItem>();
+        var raw = Request.Cookies[CookieName];
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        try
         {
-            var serializer = new JavaScriptSerializer();
-            var value = Request.Cookies[CookieName];
-            var cartItems = serializer.Deserialize<List<CartItem>>(value);
-            foreach (var item in cartItems)
-            {
-                item.TotalItemPrice = item.UnitPrice * item.Count;
-            }
-
-            CartItems = _productQuery.CheckInventoryStatus(cartItems);
-
-            /*if (CartItems.Any(x => !x.IsInStock))
-                return RedirectToPage("/Cart");
-            return RedirectToPage("/Checkout");*/
-
-            return RedirectToPage(CartItems.Any(x => !x.IsInStock) ? "/Cart" : "/Checkout");
+            items = JsonSerializer.Deserialize<List<CartItem>>(raw, CartJsonOptions) ?? new List<CartItem>();
+            return items.Count > 0;
         }
+        catch (JsonException)
+        {
+            Response.Cookies.Delete(CookieName);
+            items = new List<CartItem>();
+            return false;
+        }
+    }
+
+    private void WriteCartCookie(List<CartItem> items)
+    {
+        if (items.Count == 0)
+        {
+            Response.Cookies.Delete(CookieName);
+            return;
+        }
+
+        Response.Cookies.Append(
+            CookieName,
+            JsonSerializer.Serialize(items.Select(x => new { id = x.Id, count = x.Count })),
+            new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddDays(2),
+                HttpOnly = false, // The storefront JavaScript maintains the lightweight cart identifiers.
+                Secure = true,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true
+            });
     }
 }

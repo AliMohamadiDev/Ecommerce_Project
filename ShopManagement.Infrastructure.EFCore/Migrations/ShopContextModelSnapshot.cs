@@ -45,6 +45,13 @@ namespace ShopManagement.Infrastructure.EFCore.Migrations
                     b.Property<bool>("IsPaid")
                         .HasColumnType("bit");
 
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PaymentAuthority")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("IssueTrackingNo")
                         .HasMaxLength(8)
                         .HasColumnType("nvarchar(8)");

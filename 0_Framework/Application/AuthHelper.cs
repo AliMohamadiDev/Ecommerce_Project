@@ -1,102 +1,109 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using _0_Framework.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
-namespace _0_Framework.Application
+namespace _0_Framework.Application;
+
+public class AuthHelper : IAuthHelper
 {
-    public class AuthHelper : IAuthHelper
+    private readonly IHttpContextAccessor _contextAccessor;
+
+    public AuthHelper(IHttpContextAccessor contextAccessor)
     {
-        private readonly IHttpContextAccessor _contextAccessor;
+        _contextAccessor = contextAccessor;
+    }
 
-        public AuthHelper(IHttpContextAccessor contextAccessor)
+    private HttpContext HttpContext =>
+        _contextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP context.");
+
+    public bool IsAuthenticated()
+        => _contextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true;
+
+    public string CurrentAccountRole()
+        => IsAuthenticated()
+            ? HttpContext.User.FindFirstValue(ClaimTypes.Role) ?? string.Empty
+            : string.Empty;
+
+    public async Task SignInAsync(AuthViewModel account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        var claims = new List<Claim>
         {
-            _contextAccessor = contextAccessor;
-        }
+            new("AccountId", account.Id.ToString()),
+            new(ClaimTypes.Name, account.Fullname ?? string.Empty),
+            new(ClaimTypes.Role, account.RoleId.ToString()),
+            new(ClaimTypes.NameIdentifier, account.Id.ToString()),
+            new("Username", account.Username ?? string.Empty),
+            new("Permissions", JsonConvert.SerializeObject(account.Permissions ?? new List<int>())),
+            new("ProfilePhoto", account.ProfilePhoto ?? string.Empty)
+        };
 
-        public bool IsAuthenticated()
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var properties = new AuthenticationProperties
         {
-            return _contextAccessor.HttpContext.User.Identity!.IsAuthenticated;
-            /*//return _contextAccessor.HttpContext.User.Identity!.IsAuthenticated;
-            var claims = _contextAccessor.HttpContext.User.Claims.ToList();
-            //if (claims.Count > 0)
-            //    return true;
-            //return false;
-            return claims.Count > 0;*/
-        }
+            IsPersistent = false,
+            AllowRefresh = true
+        };
 
-        public string CurrentAccountRole()
-        {
-            if (IsAuthenticated())
-                return _contextAccessor.HttpContext.User.Claims.FirstOrDefault(x => x.Type == ClaimTypes.Role)!.Value;
-            return null!;
-        }
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            properties);
+    }
 
-        public void Signin(AuthViewModel account)
-        {
-            var permissions = JsonConvert.SerializeObject(account.Permissions);
-            var claims = new List<Claim>
-            {
-                new Claim("AccountId", account.Id.ToString()),
-                new Claim(ClaimTypes.Name, account.Fullname),
-                new Claim(ClaimTypes.Role, account.RoleId.ToString()),
-                new Claim("Username", account.Username), // Or Use ClaimTypes.NameIdentifier
-                new Claim("Permissions", permissions),
-                new Claim("ProfilePhoto", account.ProfilePhoto)
-            };
-
-            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-            var authProperties = new AuthenticationProperties
-            {
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(1)
-            };
-
-            _contextAccessor.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(claimsIdentity),
-                authProperties);
-        }
-
-        public AuthViewModel CurrentAccountInfo()
-        {
-            var result = new AuthViewModel();
-            if (!IsAuthenticated())
-                return result;
-
-            var claims = _contextAccessor.HttpContext.User.Claims.ToList();
-            result.Id = long.Parse(claims.FirstOrDefault(x => x.Type == "AccountId")!.Value);
-            result.Username = claims.FirstOrDefault(x => x.Type == "Username")!.Value;
-            result.RoleId = long.Parse(claims.FirstOrDefault(x => x.Type == ClaimTypes.Role)!.Value);
-            result.Fullname = claims.FirstOrDefault(x => x.Type == ClaimTypes.Name)!.Value;
-            result.Role = Roles.GetRoleBy(result.RoleId);
-            result.ProfilePhoto = claims.FirstOrDefault(x => x.Type == "ProfilePhoto")!.Value;
-            
+    public AuthViewModel CurrentAccountInfo()
+    {
+        var result = new AuthViewModel();
+        if (!IsAuthenticated())
             return result;
-        }
 
-        public List<int> GetPermissions()
+        var claims = HttpContext.User;
+        if (long.TryParse(claims.FindFirstValue("AccountId"), out var id))
+            result.Id = id;
+        if (long.TryParse(claims.FindFirstValue(ClaimTypes.Role), out var roleId))
+            result.RoleId = roleId;
+
+        result.Username = claims.FindFirstValue("Username") ?? string.Empty;
+        result.Fullname = claims.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+        result.Role = Roles.GetRoleBy(result.RoleId);
+        result.ProfilePhoto = claims.FindFirstValue("ProfilePhoto") ?? string.Empty;
+        return result;
+    }
+
+    public List<int> GetPermissions()
+    {
+        if (!IsAuthenticated())
+            return new List<int>();
+
+        var json = HttpContext.User.FindFirstValue("Permissions");
+        if (string.IsNullOrWhiteSpace(json))
+            return new List<int>();
+
+        try
         {
-            if (!IsAuthenticated())
-                return new List<int>();
-
-            var permissions = _contextAccessor.HttpContext.User.Claims.FirstOrDefault(x => x.Type == "Permissions")
-                ?.Value;
-
-            return JsonConvert.DeserializeObject<List<int>>(permissions!)!;
+            return JsonConvert.DeserializeObject<List<int>>(json) ?? new List<int>();
         }
-
-        public long CurrentAccountId()
+        catch (JsonException)
         {
-            return IsAuthenticated() ? 
-                long.Parse(_contextAccessor.HttpContext.User.Claims.FirstOrDefault(x => x.Type == "AccountId")!.Value) 
-                : 0;
+            return new List<int>();
         }
+    }
 
-        public void SignOut()
-        {
-            _contextAccessor.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        }
+    public long CurrentAccountId()
+    {
+        return IsAuthenticated() &&
+               long.TryParse(HttpContext.User.FindFirstValue("AccountId"), out var id)
+            ? id
+            : 0;
+    }
+
+    public async Task SignOutAsync()
+    {
+        if (_contextAccessor.HttpContext is not null)
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     }
 }

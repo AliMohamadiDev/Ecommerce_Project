@@ -87,6 +87,10 @@ namespace InventoryManagement.Infrastructure.EFCore.Migrations
 
                             b1.HasIndex("InventoryId");
 
+                            b1.HasIndex("InventoryId", "OrderId")
+                                .IsUnique()
+                                .HasFilter("[OrderId] > 0");
+
                             b1.ToTable("InventoryOperations", (string)null);
 
                             b1.WithOwner("Inventory")

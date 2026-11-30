@@ -22,7 +22,7 @@ public class IndexModel : PageModel
         Comments = _commentApplication.Search(searchModel);
     }
     
-    public IActionResult OnGetCancel(long id)
+    public IActionResult OnPostCancel(long id)
     {
         var result = _commentApplication.Cancel(id);
         if (result.IsSucceeded)
@@ -34,7 +34,7 @@ public class IndexModel : PageModel
         return RedirectToPage("./Index");
     }
 
-    public IActionResult OnGetConfirm(long id)
+    public IActionResult OnPostConfirm(long id)
     {
         var result = _commentApplication.Confirm(id);
         if (result.IsSucceeded)

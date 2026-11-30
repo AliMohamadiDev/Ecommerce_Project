@@ -9,11 +9,17 @@ public class Inventory : EntityBase
     public bool InStock { get; private set; }
     public List<InventoryOperation> Operations { get; private set; }
 
+    protected Inventory()
+    {
+        Operations = new List<InventoryOperation>();
+    }
+
     public Inventory(long productId, double unitPrice)
     {
         ProductId = productId;
         UnitPrice = unitPrice;
         InStock = false;
+        Operations = new List<InventoryOperation>();
     }
     
     public void Edit(long productId, double unitPrice)
@@ -31,6 +37,9 @@ public class Inventory : EntityBase
 
     public void Increase(long count, long operatorId, string description)
     {
+        if (count <= 0)
+            throw new ArgumentOutOfRangeException(nameof(count), "Inventory quantity must be positive.");
+
         var currentCount = CalculateCurrentCount() + count;
         var operation = new InventoryOperation(true, count, operatorId, currentCount, description, 0, Id);
         Operations.Add(operation);
@@ -39,7 +48,14 @@ public class Inventory : EntityBase
 
     public void Reduce(long count, long operatorId, string description, long orderId)
     {
-        var currentCount = CalculateCurrentCount() - count;
+        if (count <= 0)
+            throw new ArgumentOutOfRangeException(nameof(count), "Inventory quantity must be positive.");
+
+        var availableCount = CalculateCurrentCount();
+        if (availableCount < count)
+            throw new InvalidOperationException("Insufficient inventory.");
+
+        var currentCount = availableCount - count;
         var operation = new InventoryOperation(false, count, operatorId, currentCount, description, orderId, Id);
         Operations.Add(operation);
         InStock = currentCount > 0;

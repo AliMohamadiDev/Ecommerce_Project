@@ -1,66 +1,121 @@
-﻿using Microsoft.Extensions.Configuration;
+using System.Globalization;
+using Microsoft.Extensions.Configuration;
 using RestSharp;
 using RestSharp.Serialization.Json;
 
-namespace _0_Framework.Application.ZarinPal
+namespace _0_Framework.Application.ZarinPal;
+
+public class ZarinPalFactory : IZarinPalFactory
 {
-    public class ZarinPalFactory : IZarinPalFactory
+    private readonly IConfiguration _configuration;
+    private readonly string _merchantId;
+
+    public string Prefix { get; set; }
+
+    public ZarinPalFactory(IConfiguration configuration)
     {
-        private readonly IConfiguration _configuration;
+        _configuration = configuration;
+        Prefix = (_configuration["Payment:method"] ?? "sandbox").Trim().ToLowerInvariant();
+        _merchantId = _configuration["Payment:merchant"] ?? string.Empty;
 
-        public string Prefix { get; set; }
-        private string MerchantId { get;}
+        if (Prefix is not ("www" or "sandbox"))
+            throw new InvalidOperationException("Payment:method must be either 'www' or 'sandbox'.");
+    }
 
-        public ZarinPalFactory(IConfiguration configuration)
+    public PaymentResponse CreatePaymentRequest(
+        string amount,
+        string mobile,
+        string email,
+        string description,
+        long orderId)
+    {
+        if (orderId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(orderId));
+
+        var callbackBaseUrl = _configuration["Payment:siteUrl"];
+        if (!Uri.TryCreate(callbackBaseUrl, UriKind.Absolute, out var siteUri) ||
+            siteUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("Payment:siteUrl must be an absolute HTTPS URL.");
+
+        var requestBody = new PaymentRequest
         {
-            _configuration = configuration;
-            Prefix = _configuration.GetSection("payment")["method"];
-            MerchantId= _configuration.GetSection("payment")["merchant"];
-        }
+            Mobile = mobile ?? string.Empty,
+            Email = email ?? string.Empty,
+            CallbackURL = $"{siteUri.ToString().TrimEnd('/')}/PaymentCallback?oId={orderId}",
+            Description = string.IsNullOrWhiteSpace(description) ? "خرید از فروشگاه" : description,
+            Amount = ParseAmount(amount),
+            MerchantID = RequireMerchantId()
+        };
 
-        public PaymentResponse CreatePaymentRequest(string amount, string mobile, string email, string description,
-             long orderId)
+        var client = CreateClient($"https://{Prefix}.zarinpal.com/pg/rest/WebGate/PaymentRequest.json");
+        var request = new RestRequest(Method.POST);
+        request.AddHeader("Accept", "application/json");
+        request.AddHeader("Content-Type", "application/json");
+        request.AddJsonBody(requestBody);
+
+        var response = client.Execute<PaymentResponse>(request);
+        if (response is null || !response.IsSuccessful || response.Data is null)
+            throw new InvalidOperationException(
+                $"The payment gateway request failed. HTTP status: {(int?)response?.StatusCode ?? 0}.");
+
+        if (response.Data.Status != 100 || string.IsNullOrWhiteSpace(response.Data.Authority))
+            throw new InvalidOperationException(
+                $"The payment gateway rejected the request. Gateway status: {response.Data.Status}.");
+
+        return response.Data;
+    }
+
+    public VerificationResponse CreateVerificationRequest(string authority, string amount)
+    {
+        if (string.IsNullOrWhiteSpace(authority))
+            throw new ArgumentException("Payment authority is required.", nameof(authority));
+
+        var requestBody = new VerificationRequest
         {
-            amount = amount.Replace(",", "");
-            var finalAmount = int.Parse(amount);
-            var siteUrl = _configuration.GetSection("payment")["siteUrl"];
+            Amount = ParseAmount(amount),
+            MerchantID = RequireMerchantId(),
+            Authority = authority
+        };
 
-            var client = new RestClient($"https://{Prefix}.zarinpal.com/pg/rest/WebGate/PaymentRequest.json");
-            var request = new RestRequest(Method.POST);
-            request.AddHeader("Content-Type", "application/json");
-            var body = new PaymentRequest
-            {
-                Mobile = mobile,
-                CallbackURL = $"{siteUrl}/Checkout?handler=CallBack&oId={orderId}",
-                Description = description,
-                Email = email,
-                Amount = finalAmount,
-                MerchantID = MerchantId
-            };
-            request.AddJsonBody(body);
-            var response = client.Execute(request);
-            var jsonSerializer = new JsonSerializer();
-            return jsonSerializer.Deserialize<PaymentResponse>(response);
-        }
+        var client = CreateClient($"https://{Prefix}.zarinpal.com/pg/rest/WebGate/PaymentVerification.json");
+        var request = new RestRequest(Method.POST);
+        request.AddHeader("Accept", "application/json");
+        request.AddHeader("Content-Type", "application/json");
+        request.AddJsonBody(requestBody);
 
-        public VerificationResponse CreateVerificationRequest(string authority, string amount)
+        var response = client.Execute<VerificationResponse>(request);
+        if (response is null || !response.IsSuccessful || response.Data is null)
+            throw new InvalidOperationException(
+                $"The payment verification request failed. HTTP status: {(int?)response?.StatusCode ?? 0}.");
+
+        return response.Data;
+    }
+
+    private static RestClient CreateClient(string url)
+    {
+        var client = new RestClient(url)
         {
-            var client = new RestClient($"https://{Prefix}.zarinpal.com/pg/rest/WebGate/PaymentVerification.json");
-            var request = new RestRequest(Method.POST);
-            request.AddHeader("Content-Type", "application/json");
+            Timeout = 15000
+        };
+        return client;
+    }
 
-            amount = amount.Replace(",", "");
-            var finalAmount = int.Parse(amount);
+    private string RequireMerchantId()
+    {
+        if (string.IsNullOrWhiteSpace(_merchantId) ||
+            _merchantId.Equals("YOUR-ZARINPAL-MERCHANT-ID", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Configure a valid Payment:merchant value outside source control.");
 
-            request.AddJsonBody(new VerificationRequest
-            {
-                Amount = finalAmount,
-                MerchantID = MerchantId,
-                Authority = authority
-            });
-            var response = client.Execute(request);
-            var jsonSerializer = new JsonSerializer();
-            return jsonSerializer.Deserialize<VerificationResponse>(response);
-        }
+        return _merchantId;
+    }
+
+    private static int ParseAmount(string amount)
+    {
+        if (!decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ||
+            value <= 0 ||
+            value > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Payment amount must be a positive integer.");
+
+        return decimal.ToInt32(decimal.Round(value, 0, MidpointRounding.AwayFromZero));
     }
 }

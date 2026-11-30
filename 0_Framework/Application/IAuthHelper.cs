@@ -2,10 +2,10 @@
 
 public interface IAuthHelper
 {
-    void SignOut();
+    Task SignOutAsync();
     bool IsAuthenticated();
     string CurrentAccountRole();
-    void Signin(AuthViewModel account);
+    Task SignInAsync(AuthViewModel account);
     AuthViewModel CurrentAccountInfo();
     List<int> GetPermissions();
     long CurrentAccountId();

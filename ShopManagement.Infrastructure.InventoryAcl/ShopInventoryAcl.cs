@@ -16,7 +16,12 @@ namespace ShopManagement.Infrastructure.InventoryAcl
         public bool ReduceFromInventory(List<OrderItem> items)
         {
             var command = items
-                .Select(orderItem => new ReduceInventory(orderItem.ProductId, orderItem.Count, "خرید مشتری", orderItem.OrderId))
+                .GroupBy(orderItem => new { orderItem.ProductId, orderItem.OrderId })
+                .Select(group => new ReduceInventory(
+                    group.Key.ProductId,
+                    group.Sum(x => (long)x.Count),
+                    "خرید مشتری",
+                    group.Key.OrderId))
                 .ToList();
 
             return _inventoryApplication.Reduce(command).IsSucceeded;

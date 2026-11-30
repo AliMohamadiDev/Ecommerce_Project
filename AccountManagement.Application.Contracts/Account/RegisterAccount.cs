@@ -19,6 +19,9 @@ public class RegisterAccount
     [Required(ErrorMessage = ValidationMessage.IsRequired)]
     public string Mobile { get; set; }
 
+    [Compare(nameof(Password), ErrorMessage = "رمز عبور و تکرار آن باید یکسان باشند.")]
+    public string RePassword { get; set; }
+
     public long RoleId { get; set; }
 
     public IFormFile ProfilePhoto { get; set; }

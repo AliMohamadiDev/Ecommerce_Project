@@ -16,6 +16,9 @@ public class InventoryMapping : IEntityTypeConfiguration<Inventory>
             modelBuilder.HasKey(x => x.Id);
             modelBuilder.ToTable("InventoryOperations");
             modelBuilder.Property(x => x.Description).HasMaxLength(1000);
+            modelBuilder.HasIndex(x => new { x.InventoryId, x.OrderId })
+                .IsUnique()
+                .HasFilter("[OrderId] > 0");
             modelBuilder.WithOwner(x => x.Inventory).HasForeignKey(x => x.InventoryId);
         });
     }

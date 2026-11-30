@@ -72,7 +72,7 @@ public class AccountRepository : RepositoryBase<long, Account>, IAccountReposito
             query = query.Where(x => x.RoleId == searchModel.RoleId);
         }
 
-        return query.OrderByDescending(x => x.Id).ToList();
+        return query.OrderByDescending(x => x.Id).Take(100).ToList();
     }
 
     public Account GetBy(string username)

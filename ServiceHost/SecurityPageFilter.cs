@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using _0_Framework.Application;
 using _0_Framework.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace ServiceHost;
@@ -29,7 +30,7 @@ public class SecurityPageFilter : IPageFilter
         var accountPermissions = _authHelper.GetPermissions();
 
         if (accountPermissions.All(x => x != handlerPermission.Permission))
-            context.HttpContext.Response.Redirect("/AccessDenied");
+            context.Result = new RedirectToPageResult("/AccessDenied");
     }
 
     public void OnPageHandlerExecuted(PageHandlerExecutedContext context)

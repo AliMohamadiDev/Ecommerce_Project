@@ -21,9 +21,15 @@ namespace ServiceHost.Pages
             
         }
 
-        public IActionResult OnPostLogin(Login command)
+        public async Task<IActionResult> OnPostLogin(Login command)
         {
-            var result = _accountApplication.Login(command);
+            if (!ModelState.IsValid)
+            {
+                LoginMessage = "نام کاربری و رمز عبور را وارد کنید.";
+                return RedirectToPage("/Account");
+            }
+
+            var result = await _accountApplication.LoginAsync(command);
 
             if (result.IsSucceeded)
             {
@@ -35,15 +41,21 @@ namespace ServiceHost.Pages
             return RedirectToPage("/Account");
         }
 
-        public IActionResult OnGetLogout()
+        public async Task<IActionResult> OnPostLogout()
         {
-            _accountApplication.Logout();
+            await _accountApplication.LogoutAsync();
             return RedirectToPage("/Index");
         }
 
         public IActionResult OnPostRegister(RegisterAccount command)
         {
-            var result = _accountApplication.Register(command);
+            if (!ModelState.IsValid)
+            {
+                RegisterMessage = "اطلاعات واردشده معتبر نیست یا رمز عبور و تکرار آن مطابقت ندارند.";
+                return RedirectToPage("/Account");
+            }
+
+            var result = _accountApplication.RegisterPublic(command);
 
             if (result.IsSucceeded)
             {

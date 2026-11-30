@@ -40,6 +40,6 @@ public class CommentRepository : RepositoryBase<long, Comment>, ICommentReposito
             query = query.Where(x => x.Email.Contains(searchModel.Email));
         }
 
-        return query.OrderByDescending(x => x.Id).ToList();
+        return query.OrderByDescending(x => x.Id).Take(200).ToList();
     }
 }

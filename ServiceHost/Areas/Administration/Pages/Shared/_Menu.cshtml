@@ -101,9 +101,9 @@
                 }
                 
                 <li>
-                    <a asp-page="/Account" asp-page-handler="Logout" class="waves-effect">
-                        <i class="fa fa-sign-out"></i><span> خروج </span>
-                    </a>
+                    <form method="post" asp-page="/Account" asp-page-handler="Logout">
+                        <button type="submit" class="waves-effect btn btn-link"><i class="fa fa-sign-out"></i><span> خروج </span></button>
+                    </form>
                 </li>
             </ul>
             <div class="clearfix"></div>

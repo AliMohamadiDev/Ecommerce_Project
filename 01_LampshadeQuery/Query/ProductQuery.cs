@@ -1,4 +1,4 @@
-﻿using _0_Framework.Application;
+using _0_Framework.Application;
 using _01_LampshadeQuery.Contracts.Comment;
 using _01_LampshadeQuery.Contracts.Product;
 using CommentManagement.Infrastructure.EFCore;
@@ -13,12 +13,19 @@ namespace _01_LampshadeQuery.Query;
 
 public class ProductQuery : IProductQuery
 {
+    private const int MaximumSearchResults = 50;
+    private const int MaximumDisplayedComments = 100;
+
     private readonly ShopContext _shopContext;
     private readonly CommentContext _commentContext;
     private readonly DiscountContext _discountContext;
     private readonly InventoryContext _inventoryContext;
 
-    public ProductQuery(ShopContext shopContext, InventoryContext inventoryContext, DiscountContext discountContext, CommentContext commentContext)
+    public ProductQuery(
+        ShopContext shopContext,
+        InventoryContext inventoryContext,
+        DiscountContext discountContext,
+        CommentContext commentContext)
     {
         _shopContext = shopContext;
         _commentContext = commentContext;
@@ -28,97 +35,99 @@ public class ProductQuery : IProductQuery
 
     public ProductQueryModel GetProductDetails(string slug)
     {
-        var inventory = _inventoryContext.Inventory.Select(x =>
-            new {x.ProductId, x.UnitPrice, x.InStock}).ToList();
-
-        var discounts = _discountContext.CustomerDiscounts
-            .Where(x => x.StartDate < DateTime.Now && x.EndDate > DateTime.Now)
-            .Select(x => new {x.DiscountRate, x.ProductId, x.EndDate}).ToList();
-
-        var product = _shopContext.Products
+        var entity = _shopContext.Products
+            .AsNoTracking()
             .Include(x => x.Category)
-            .Include(x=>x.ProductPictures)
-            .Select(x => new ProductQueryModel
-            {
-                Id = x.Id,
-                Category = x.Category.Name,
-                Name = x.Name,
-                Picture = x.Picture,
-                PictureAlt = x.PictureAlt,
-                PictureTitle = x.PictureTitle,
-                Slug = x.Slug,
-                CategorySlug = x.Category.Slug,
-                Code = x.Code,
-                Description = x.Description,
-                ShortDescription = x.ShortDescription,
-                Keywords = x.Keywords,
-                MetaDescription = x.MetaDescription,
-                Pictures = MapProductPictures(x.ProductPictures)
-            }).AsNoTracking().FirstOrDefault(x => x.Slug == slug);
+            .Include(x => x.ProductPictures)
+            .FirstOrDefault(x => x.Slug == slug);
 
-        if (product is null)
+        if (entity is null)
             return new ProductQueryModel();
 
-        var productInventory = inventory.FirstOrDefault(x => x.ProductId == product.Id);
-
-        if (productInventory is not null)
+        var product = new ProductQueryModel
         {
-            product.IsInStock = productInventory.InStock;
-            var price = productInventory.UnitPrice;
-            product.Price = price.ToMoney()!;
-            product.DoublePrice = price;
+            Id = entity.Id,
+            Category = entity.Category.Name,
+            CategoryId = entity.CategoryId,
+            CategorySlug = entity.Category.Slug,
+            Name = entity.Name,
+            Picture = entity.Picture,
+            PictureAlt = entity.PictureAlt,
+            PictureTitle = entity.PictureTitle,
+            Slug = entity.Slug,
+            Code = entity.Code,
+            Description = entity.Description,
+            ShortDescription = entity.ShortDescription,
+            Keywords = entity.Keywords,
+            MetaDescription = entity.MetaDescription,
+            Pictures = MapProductPictures(entity.ProductPictures)
+        };
 
-            var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
+        var inventory = _inventoryContext.Inventory
+            .AsNoTracking()
+            .Include(x => x.Operations)
+            .FirstOrDefault(x => x.ProductId == product.Id);
 
-            if (discount is not null)
-            {
-                var discountRate = discount.DiscountRate;
-                product.DiscountRate = discountRate;
-                product.DiscountExpireDate = discount.EndDate.ToDiscountFormat();
-                product.HasDiscount = discountRate > 0;
-                var discountAmount = Math.Round((price * discountRate) / 100);
-                product.PriceWithDiscount = (price - discountAmount).ToMoney();
-            }
+        if (inventory is not null)
+        {
+            product.IsInStock = inventory.CalculateCurrentCount() > 0;
+            product.DoublePrice = inventory.UnitPrice;
+            product.Price = inventory.UnitPrice.ToMoney()!;
+
+            var discount = _discountContext.CustomerDiscounts
+                .AsNoTracking()
+                .Where(x => x.ProductId == product.Id &&
+                            x.StartDate <= DateTime.Now &&
+                            x.EndDate > DateTime.Now)
+                .OrderByDescending(x => x.DiscountRate)
+                .ThenByDescending(x => x.EndDate)
+                .Select(x => new { x.DiscountRate, x.EndDate })
+                .FirstOrDefault();
+
+            ApplyDiscount(product, inventory.UnitPrice, discount?.DiscountRate, discount?.EndDate);
         }
 
         product.Comments = _commentContext.Comments
-            .Where(x => !x.IsCanceled)
-            .Where(x => x.IsConfirmed)
-            .Where(x => x.Type == CommentType.Product)
-            .Where(x=>x.OwnerRecordId == product.Id)
-            .Select(x=>new CommentQueryModel
+            .AsNoTracking()
+            .Where(x => !x.IsCanceled &&
+                        x.IsConfirmed &&
+                        x.Type == CommentType.Product &&
+                        x.OwnerRecordId == product.Id)
+            .OrderByDescending(x => x.Id)
+            .Take(MaximumDisplayedComments)
+            .Select(x => new CommentQueryModel
             {
                 Id = x.Id,
                 Message = x.Message,
                 Name = x.Name,
                 CreationDate = x.CreationDate.ToFarsi()
-            }).OrderByDescending(x => x.Id).ToList();
+            })
+            .ToList();
 
         return product;
     }
 
-    private static List<ProductPictureQueryModel> MapProductPictures(List<ProductPicture> pictures)
+    private static List<ProductPictureQueryModel> MapProductPictures(IEnumerable<ProductPicture> pictures)
     {
-        return pictures.Select(x => new ProductPictureQueryModel
-        {
-            IsRemoved = x.IsRemoved,
-            Picture = x.Picture,
-            PictureAlt = x.PictureAlt,
-            PictureTitle = x.PictureTitle,
-            ProductId = x.ProductId
-        }).Where(x => !x.IsRemoved).ToList();
+        return pictures
+            .Where(x => !x.IsRemoved)
+            .Select(x => new ProductPictureQueryModel
+            {
+                IsRemoved = x.IsRemoved,
+                Picture = x.Picture,
+                PictureAlt = x.PictureAlt,
+                PictureTitle = x.PictureTitle,
+                ProductId = x.ProductId
+            })
+            .ToList();
     }
 
     public List<ProductQueryModel> GetLatestArrivals()
     {
-        var inventory = _inventoryContext.Inventory.Select(x =>
-            new {x.ProductId, x.UnitPrice}).ToList();
-
-        var discounts = _discountContext.CustomerDiscounts
-            .Where(x => x.StartDate < DateTime.Now && x.EndDate > DateTime.Now)
-            .Select(x => new {x.DiscountRate, x.ProductId}).ToList();
-
-        var products = _shopContext.Products.Include(x => x.Category)
+        var products = _shopContext.Products
+            .AsNoTracking()
+            .OrderByDescending(x => x.Id)
+            .Take(6)
             .Select(product => new ProductQueryModel
             {
                 Id = product.Id,
@@ -128,45 +137,17 @@ public class ProductQuery : IProductQuery
                 PictureAlt = product.PictureAlt,
                 PictureTitle = product.PictureTitle,
                 Slug = product.Slug
-            }).AsNoTracking().OrderByDescending(x => x.Id).Take(6).ToList();
+            })
+            .ToList();
 
-        foreach (var product in products)
-        {
-            var productInventory = inventory.FirstOrDefault(x => x.ProductId == product.Id);
-
-            if (productInventory is not null)
-            {
-                var price = productInventory.UnitPrice;
-                product.Price = price.ToMoney()!;
-
-                var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
-
-                if (discount is not null)
-                {
-                    var discountRate = discount.DiscountRate;
-                    product.DiscountRate = discountRate;
-                    product.HasDiscount = discountRate > 0;
-                    var discountAmount = Math.Round((price * discountRate) / 100);
-                    product.PriceWithDiscount = (price - discountAmount).ToMoney();
-                }
-            }
-        }
-
-
+        ApplyCurrentPricesAndDiscounts(products, includeDiscountExpiry: false);
         return products;
     }
 
     public List<ProductQueryModel> Search(string value)
     {
-        var inventory = _inventoryContext.Inventory.Select(x =>
-            new {x.ProductId, x.UnitPrice}).ToList();
-
-        var discounts = _discountContext.CustomerDiscounts
-            .Where(x => x.StartDate < DateTime.Now && x.EndDate > DateTime.Now)
-            .Select(x => new {x.DiscountRate, x.ProductId, x.EndDate}).ToList();
-
         var query = _shopContext.Products
-            .Include(x => x.Category)
+            .AsNoTracking()
             .Select(product => new ProductQueryModel
             {
                 Id = product.Id,
@@ -178,51 +159,114 @@ public class ProductQuery : IProductQuery
                 Slug = product.Slug,
                 CategorySlug = product.Category.Slug,
                 ShortDescription = product.ShortDescription
-            }).AsNoTracking();
+            });
 
         if (!string.IsNullOrWhiteSpace(value))
         {
-            query = query.Where(x => x.Name.Contains(value) || x.ShortDescription.Contains(value));
+            var searchTerm = value.Trim();
+            query = query.Where(x =>
+                x.Name.Contains(searchTerm) ||
+                x.ShortDescription.Contains(searchTerm));
         }
 
-        var products = query.OrderByDescending(x => x.Id).ToList();
+        var products = query
+            .OrderByDescending(x => x.Id)
+            .Take(MaximumSearchResults)
+            .ToList();
+
+        ApplyCurrentPricesAndDiscounts(products, includeDiscountExpiry: true);
+        return products;
+    }
+
+    private void ApplyCurrentPricesAndDiscounts(
+        List<ProductQueryModel> products,
+        bool includeDiscountExpiry)
+    {
+        if (products.Count == 0)
+            return;
+
+        var productIds = products.Select(x => x.Id).ToList();
+        var now = DateTime.Now;
+
+        var inventories = _inventoryContext.Inventory
+            .AsNoTracking()
+            .Include(x => x.Operations)
+            .Where(x => productIds.Contains(x.ProductId))
+            .ToList()
+            .ToDictionary(x => x.ProductId);
+
+        var discounts = _discountContext.CustomerDiscounts
+            .AsNoTracking()
+            .Where(x => productIds.Contains(x.ProductId) &&
+                        x.StartDate <= now &&
+                        x.EndDate > now)
+            .Select(x => new { x.ProductId, x.DiscountRate, x.EndDate })
+            .ToList()
+            .GroupBy(x => x.ProductId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(x => x.DiscountRate)
+                    .ThenByDescending(x => x.EndDate)
+                    .First());
 
         foreach (var product in products)
         {
-            var productInventory = inventory.FirstOrDefault(x => x.ProductId == product.Id);
+            if (!inventories.TryGetValue(product.Id, out var inventory))
+                continue;
 
-            if (productInventory is not null)
+            product.IsInStock = inventory.CalculateCurrentCount() > 0;
+            product.Price = inventory.UnitPrice.ToMoney()!;
+
+            if (discounts.TryGetValue(product.Id, out var discount))
             {
-                var price = productInventory.UnitPrice;
-                product.Price = price.ToMoney()!;
-
-                var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
-
-                if (discount is not null)
-                {
-                    var discountRate = discount.DiscountRate;
-                    product.DiscountRate = discountRate;
-                    product.HasDiscount = discountRate > 0;
-                    product.DiscountExpireDate = discount.EndDate.ToDiscountFormat();
-                    var discountAmount = Math.Round((price * discountRate) / 100);
-                    product.PriceWithDiscount = (price - discountAmount).ToMoney();
-                }
+                ApplyDiscount(
+                    product,
+                    inventory.UnitPrice,
+                    discount.DiscountRate,
+                    includeDiscountExpiry ? discount.EndDate : null);
             }
         }
+    }
 
+    private static void ApplyDiscount(
+        ProductQueryModel product,
+        double unitPrice,
+        int? discountRate,
+        DateTime? endDate)
+    {
+        if (!discountRate.HasValue)
+            return;
 
-        return products;
+        var rate = Math.Clamp(discountRate.Value, 0, 100);
+        product.DiscountRate = rate;
+        product.HasDiscount = rate > 0;
+
+        if (endDate.HasValue)
+            product.DiscountExpireDate = endDate.Value.ToDiscountFormat();
+
+        var discountAmount = Math.Round((unitPrice * rate) / 100d);
+        product.PriceWithDiscount = (unitPrice - discountAmount).ToMoney();
     }
 
     public List<CartItem> CheckInventoryStatus(List<CartItem> cartItems)
     {
-        var inventory = _inventoryContext.Inventory.ToList();
+        if (cartItems is null || cartItems.Count == 0)
+            return new List<CartItem>();
 
-        foreach (var cartItem in cartItems.Where(cartItem =>
-                     inventory.Any(x=>x.ProductId == cartItem.Id && x.InStock)))
+        var productIds = cartItems.Select(x => x.Id).Distinct().ToList();
+        var inventories = _inventoryContext.Inventory
+            .AsNoTracking()
+            .Include(x => x.Operations)
+            .Where(x => productIds.Contains(x.ProductId))
+            .ToList()
+            .ToDictionary(x => x.ProductId);
+
+        foreach (var item in cartItems)
         {
-            var itemInventory = inventory.Find(x => x.ProductId == cartItem.Id);
-            cartItem.IsInStock = itemInventory.CalculateCurrentCount() >= cartItem.Count;
+            item.IsInStock =
+                inventories.TryGetValue(item.Id, out var inventory) &&
+                item.Count > 0 &&
+                inventory.CalculateCurrentCount() >= item.Count;
         }
 
         return cartItems;

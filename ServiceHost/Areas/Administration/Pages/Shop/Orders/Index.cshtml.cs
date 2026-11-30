@@ -27,13 +27,13 @@ public class IndexModel : PageModel
         Orders = _orderApplication.Search(searchModel);
     }
 
-    public IActionResult OnGetConfirm(long id)
+    public IActionResult OnPostConfirm(long id)
     {
         _orderApplication.PaymentSucceeded(id, 0);
         return RedirectToPage("./Index");
     }
 
-    public IActionResult OnGetCancel(long id)
+    public IActionResult OnPostCancel(long id)
     {
         _orderApplication.Cancel(id);
         return RedirectToPage("./Index");

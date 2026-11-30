@@ -22,6 +22,22 @@ namespace AccountManagement.Application
             _accountRepository = accountRepository;
         }
 
+        public OperationResult RegisterPublic(RegisterAccount command)
+        {
+            var operation = new OperationResult();
+
+            if (command is null)
+                return operation.Failed(ApplicationMessages.RecordNotFound);
+
+            if (string.IsNullOrWhiteSpace(command.RePassword) ||
+                !string.Equals(command.Password, command.RePassword, StringComparison.Ordinal))
+                return operation.Failed(ApplicationMessages.PasswordsNotMatch);
+
+            // Public registration never accepts a role selected by the client.
+            command.RoleId = 0;
+            return Register(command);
+        }
+
         public OperationResult Register(RegisterAccount command)
         {
             var operation = new OperationResult();
@@ -45,7 +61,7 @@ namespace AccountManagement.Application
             var account = _accountRepository.Get(command.Id);
 
             if (account is null)
-                operation.Failed(ApplicationMessages.RecordNotFound);
+                return operation.Failed(ApplicationMessages.RecordNotFound);
 
             if (_accountRepository.Exists(x => (x.Username == command.Username || x.Mobile == command.Mobile) && x.Id != command.Id))
                 return operation.Failed(ApplicationMessages.DuplicatedRecord);
@@ -78,7 +94,7 @@ namespace AccountManagement.Application
             return _accountRepository.GetAccounts();
         }
 
-        public OperationResult Login(Login command)
+        public async Task<OperationResult> LoginAsync(Login command)
         {
             var operation = new OperationResult();
             var account = _accountRepository.GetBy(command.Username);
@@ -91,6 +107,12 @@ namespace AccountManagement.Application
             if (!result.Verified)
                 return operation.Failed(ApplicationMessages.WrongUserPass);
 
+            if (result.NeedsUpgrade)
+            {
+                account.ChangePassword(_passwordHasher.Hash(command.Password));
+                _accountRepository.SaveChanges();
+            }
+
             var permissions = _roleRepository.Get(account.RoleId)
                 .Permissions
                 .Select(x => x.Code)
@@ -99,7 +121,7 @@ namespace AccountManagement.Application
             var authViewModel = new AuthViewModel(account.Id, account.RoleId, account.Fullname, account.Username,
                 permissions, account.ProfilePhoto);
 
-            _authHelper.Signin(authViewModel);
+            await _authHelper.SignInAsync(authViewModel);
 
             return operation.Succeeded();
         }
@@ -114,9 +136,9 @@ namespace AccountManagement.Application
             return _accountRepository.Search(searchModel);
         }
 
-        public void Logout()
+        public async Task LogoutAsync()
         {
-            _authHelper.SignOut();
+            await _authHelper.SignOutAsync();
         }
     }
 }

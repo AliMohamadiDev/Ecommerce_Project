@@ -1,110 +1,145 @@
-﻿using _0_Framework.Application;
+using _0_Framework.Application;
 using InventoryManagement.Application.Contracts.Inventory;
 using InventoryManagement.Domain.InventoryAgg;
 
-namespace InventoryManagement.Application
+namespace InventoryManagement.Application;
+
+public class InventoryApplication : IInventoryApplication
 {
-    public class InventoryApplication : IInventoryApplication
+    private readonly IAuthHelper _authHelper;
+    private readonly IInventoryRepository _inventoryRepository;
+
+    public InventoryApplication(IInventoryRepository inventoryRepository, IAuthHelper authHelper)
     {
-        private readonly IAuthHelper _authHelper;
-        private readonly IInventoryRepository _inventoryRepository;
-
-        public InventoryApplication(IInventoryRepository inventoryRepository, IAuthHelper authHelper)
-        {
-            _inventoryRepository = inventoryRepository;
-            _authHelper = authHelper;
-        }
-
-        public OperationResult Create(CreateInventory command)
-        {
-            var operation = new OperationResult();
-            if (_inventoryRepository.Exists(x => x.ProductId == command.ProductId))
-            {
-                return operation.Failed(ApplicationMessages.DuplicatedRecord);
-            }
-
-            var inventory = new Inventory(command.ProductId, command.UnitPrice);
-            _inventoryRepository.Create(inventory);
-            _inventoryRepository.SaveChanges();
-            return operation.Succeeded();
-        }
-
-        public OperationResult Edit(EditInventory command)
-        {
-            var operation = new OperationResult();
-            var inventory = _inventoryRepository.Get(command.Id);
-            if (inventory is null)
-            {
-                return operation.Failed(ApplicationMessages.RecordNotFound);
-            }
-
-            if (_inventoryRepository.Exists(x => x.ProductId == command.ProductId && x.Id != command.Id))
-            {
-                return operation.Failed(ApplicationMessages.DuplicatedRecord);
-            }
-
-            inventory.Edit(command.ProductId, command.UnitPrice);
-            _inventoryRepository.SaveChanges();
-            return operation.Succeeded();
-        }
-
-        public OperationResult Increase(IncreaseInventory command)
-        {
-            var operation = new OperationResult();
-            var inventory = _inventoryRepository.Get(command.InventoryId);
-            if (inventory is null)
-            {
-                return operation.Failed(ApplicationMessages.RecordNotFound);
-            }
-
-            var operatorId = _authHelper.CurrentAccountId();
-            inventory.Increase(command.Count, operatorId, command.Description);
-            _inventoryRepository.SaveChanges();
-            return operation.Succeeded();
-        }
-
-        public OperationResult Reduce(List<ReduceInventory> command)
-        {
-            var operation = new OperationResult();
-            var operatorId = _authHelper.CurrentAccountId();
-            foreach (var item in command)
-            {
-                var inventory = _inventoryRepository.GetBy(item.ProductId);
-                inventory.Reduce(item.Count, operatorId, item.Description, item.OrderId);
-            }
-
-            _inventoryRepository.SaveChanges();
-            return operation.Succeeded();
-        }
-
-        public OperationResult Reduce(ReduceInventory command)
-        {
-            var operation = new OperationResult();
-            var inventory = _inventoryRepository.Get(command.InventoryId);
-            if (inventory is null)
-            {
-                return operation.Failed(ApplicationMessages.RecordNotFound);
-            }
-
-            const long operatorId = 1;
-            inventory.Reduce(command.Count, operatorId, command.Description, 0);
-            _inventoryRepository.SaveChanges();
-            return operation.Succeeded();
-        }
-
-        public EditInventory GetDetails(long id)
-        {
-            return _inventoryRepository.GetDetails(id);
-        }
-
-        public List<InventoryViewModel> Search(InventorySearchModel searchModel)
-        {
-            return _inventoryRepository.Search(searchModel);
-        }
-
-        public List<InventoryOperationViewModel> GetOperationLog(long inventoryId)
-        {
-            return _inventoryRepository.GetOperationLog(inventoryId);
-        }
+        _inventoryRepository = inventoryRepository;
+        _authHelper = authHelper;
     }
+
+    public OperationResult Create(CreateInventory command)
+    {
+        var result = new OperationResult();
+        if (command is null || command.ProductId <= 0 || command.UnitPrice < 0)
+            return result.Failed("اطلاعات انبار معتبر نیست.");
+
+        if (_inventoryRepository.Exists(x => x.ProductId == command.ProductId))
+            return result.Failed(ApplicationMessages.DuplicatedRecord);
+
+        _inventoryRepository.Create(new Inventory(command.ProductId, command.UnitPrice));
+        _inventoryRepository.SaveChanges();
+        return result.Succeeded();
+    }
+
+    public OperationResult Edit(EditInventory command)
+    {
+        var result = new OperationResult();
+        if (command is null || command.ProductId <= 0 || command.UnitPrice < 0)
+            return result.Failed("اطلاعات انبار معتبر نیست.");
+
+        var inventory = _inventoryRepository.Get(command.Id);
+        if (inventory is null)
+            return result.Failed(ApplicationMessages.RecordNotFound);
+
+        if (_inventoryRepository.Exists(x => x.ProductId == command.ProductId && x.Id != command.Id))
+            return result.Failed(ApplicationMessages.DuplicatedRecord);
+
+        inventory.Edit(command.ProductId, command.UnitPrice);
+        _inventoryRepository.SaveChanges();
+        return result.Succeeded();
+    }
+
+    public OperationResult Increase(IncreaseInventory command)
+    {
+        var result = new OperationResult();
+        if (command is null || command.Count <= 0)
+            return result.Failed("تعداد باید بیشتر از صفر باشد.");
+
+        var inventory = _inventoryRepository.Get(command.InventoryId);
+        if (inventory is null)
+            return result.Failed(ApplicationMessages.RecordNotFound);
+
+        inventory.Increase(command.Count, _authHelper.CurrentAccountId(), command.Description ?? string.Empty);
+        _inventoryRepository.SaveChanges();
+        return result.Succeeded();
+    }
+
+    public OperationResult Reduce(List<ReduceInventory> commands)
+    {
+        var result = new OperationResult();
+        if (commands is null || commands.Count == 0)
+            return result.Failed(ApplicationMessages.RecordNotFound);
+
+        var operatorId = _authHelper.CurrentAccountId();
+        var requested = commands
+            .GroupBy(x => new { x.ProductId, x.OrderId })
+            .Select(g => new
+            {
+                g.Key.ProductId,
+                g.Key.OrderId,
+                Count = g.Sum(x => x.Count),
+                Description = g.First().Description
+            })
+            .ToList();
+
+        foreach (var item in requested)
+        {
+            if (item.ProductId <= 0 || item.Count <= 0)
+                return result.Failed("شناسه محصول و تعداد باید معتبر باشند.");
+
+            var inventory = _inventoryRepository.GetBy(item.ProductId);
+            if (inventory is null)
+                return result.Failed(ApplicationMessages.RecordNotFound);
+
+            // A previously applied order operation is a no-op on callback retries.
+            if (item.OrderId > 0 &&
+                inventory.Operations.Any(x => !x.Operation && x.OrderId == item.OrderId))
+                continue;
+
+            try
+            {
+                inventory.Reduce(item.Count, operatorId, item.Description ?? string.Empty, item.OrderId);
+            }
+            catch (InvalidOperationException)
+            {
+                return result.Failed("موجودی کافی نیست.");
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return result.Failed("تعداد باید بیشتر از صفر باشد.");
+            }
+        }
+
+        _inventoryRepository.SaveChanges();
+        return result.Succeeded();
+    }
+
+    public OperationResult Reduce(ReduceInventory command)
+    {
+        var result = new OperationResult();
+        if (command is null || command.Count <= 0)
+            return result.Failed("تعداد باید بیشتر از صفر باشد.");
+
+        var inventory = _inventoryRepository.Get(command.InventoryId);
+        if (inventory is null)
+            return result.Failed(ApplicationMessages.RecordNotFound);
+
+        try
+        {
+            inventory.Reduce(command.Count, _authHelper.CurrentAccountId(), command.Description ?? string.Empty, 0);
+        }
+        catch (InvalidOperationException)
+        {
+            return result.Failed("موجودی کافی نیست.");
+        }
+
+        _inventoryRepository.SaveChanges();
+        return result.Succeeded();
+    }
+
+    public EditInventory GetDetails(long id) => _inventoryRepository.GetDetails(id);
+
+    public List<InventoryViewModel> Search(InventorySearchModel searchModel)
+        => _inventoryRepository.Search(searchModel);
+
+    public List<InventoryOperationViewModel> GetOperationLog(long inventoryId)
+        => _inventoryRepository.GetOperationLog(inventoryId);
 }

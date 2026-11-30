@@ -1,4 +1,6 @@
 ﻿using _01_LampshadeQuery.Contracts.Inventory;
+using _0_Framework.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
 using InventoryManagement.Application.Contracts.Inventory;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,6 +19,7 @@ public class InventoryController : ControllerBase
         _inventoryApplication = inventoryApplication;
     }
 
+    [Authorize(Roles = Roles.Administration)]
     [HttpGet("{id}")]
     public List<InventoryOperationViewModel> GetOperationBy(long id)
     {

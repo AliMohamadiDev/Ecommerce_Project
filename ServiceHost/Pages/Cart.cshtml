@@ -79,9 +79,11 @@
                                             <span id="totalItemPrice-@item.Id">@item.TotalItemPrice.ToMoney()</span>
                                         </td>
                                         <td class="pro-remove">
-                                            <a asp-page-handler="RemoveFromCart" asp-route-id="@item.Id">
-                                                <i class="fa fa-trash-o"></i>
-                                            </a>
+                                            <form method="post" asp-page-handler="RemoveFromCart" asp-route-id="@item.Id">
+                                                <button type="submit" class="btn btn-link" aria-label="حذف @item.Name">
+                                                    <i class="fa fa-trash-o"></i>
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 }
@@ -92,9 +94,9 @@
                             <div class="col-lg-6 col-12 d-flex">
                                 <div class="cart-summary">
                                     <div class="cart-summary-button">
-                                        <button class="checkout-btn">
-                                            <a asp-page-handler="GoToCheckOut">تکمیل فرایند خرید</a>
-                                        </button>
+                                        <form method="post" asp-page-handler="GoToCheckOut">
+                                            <button type="submit" class="checkout-btn">تکمیل فرایند خرید</button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>

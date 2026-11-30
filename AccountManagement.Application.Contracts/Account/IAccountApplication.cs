@@ -4,12 +4,13 @@ namespace AccountManagement.Application.Contracts.Account;
 
 public interface IAccountApplication
 {
-    void Logout();
+    Task LogoutAsync();
     EditAccount GetDetails(long id);
     List<AccountViewModel> GetAccounts();
-    OperationResult Login(Login command);
+    Task<OperationResult> LoginAsync(Login command);
     OperationResult Edit(EditAccount command);
     OperationResult Register(RegisterAccount command);
+    OperationResult RegisterPublic(RegisterAccount command);
     OperationResult ChangePassword(ChangePassword command);
     List<AccountViewModel> Search(AccountSearchModel searchModel);
 }
