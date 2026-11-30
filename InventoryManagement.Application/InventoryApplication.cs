@@ -80,32 +80,42 @@ public class InventoryApplication : IInventoryApplication
             })
             .ToList();
 
-        foreach (var item in requested)
-        {
-            if (item.ProductId <= 0 || item.Count <= 0)
-                return result.Failed("شناسه محصول و تعداد باید معتبر باشند.");
+        if (requested.Any(x => x.ProductId <= 0 || x.Count <= 0))
+            return result.Failed("شناسه محصول و تعداد باید معتبر باشند.");
 
-            var inventory = _inventoryRepository.GetBy(item.ProductId);
+        // Load and validate the full batch before mutating any tracked aggregate.
+        var inventories = new Dictionary<long, Inventory>();
+        foreach (var productId in requested.Select(x => x.ProductId).Distinct())
+        {
+            var inventory = _inventoryRepository.GetBy(productId);
             if (inventory is null)
                 return result.Failed(ApplicationMessages.RecordNotFound);
 
-            // A previously applied order operation is a no-op on callback retries.
-            if (item.OrderId > 0 &&
-                inventory.Operations.Any(x => !x.Operation && x.OrderId == item.OrderId))
-                continue;
+            inventories.Add(productId, inventory);
+        }
 
-            try
-            {
-                inventory.Reduce(item.Count, operatorId, item.Description ?? string.Empty, item.OrderId);
-            }
-            catch (InvalidOperationException)
-            {
+        var newReductions = requested
+            .Where(item => item.OrderId <= 0 ||
+                           !inventories[item.ProductId].Operations.Any(x =>
+                               !x.Operation && x.OrderId == item.OrderId))
+            .ToList();
+
+        foreach (var productGroup in newReductions.GroupBy(x => x.ProductId))
+        {
+            var available = inventories[productGroup.Key].CalculateCurrentCount();
+            var required = productGroup.Sum(x => x.Count);
+            if (required > available)
                 return result.Failed("موجودی کافی نیست.");
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                return result.Failed("تعداد باید بیشتر از صفر باشد.");
-            }
+        }
+
+        // All requested stock is now prevalidated; apply as one batch.
+        foreach (var item in newReductions)
+        {
+            inventories[item.ProductId].Reduce(
+                item.Count,
+                operatorId,
+                item.Description ?? string.Empty,
+                item.OrderId);
         }
 
         _inventoryRepository.SaveChanges();
