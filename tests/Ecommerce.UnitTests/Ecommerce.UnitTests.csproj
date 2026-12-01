@@ -35,5 +35,6 @@
     <ProjectReference Include="../../src/InvnentoryManagement.Domain/InventoryManagement.Domain.csproj" />
     <ProjectReference Include="../../src/ShopManagement.Application/ShopManagement.Application.csproj" />
     <ProjectReference Include="../../src/ShopMangement.Domain/ShopManagement.Domain.csproj" />
+    <ProjectReference Include="../../src/ServiceHost/ServiceHost.csproj" />
   </ItemGroup>
 </Project>
