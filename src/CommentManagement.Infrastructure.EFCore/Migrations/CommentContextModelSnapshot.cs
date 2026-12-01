@@ -74,16 +74,6 @@ namespace CommentManagement.Infrastructure.EFCore.Migrations
                     b.ToTable("Comments", (string)null);
                 });
 
-            modelBuilder.Entity("CommentManagement.Domain.CommentAgg.Comment", b =>
-                {
-                    b.HasOne("CommentManagement.Domain.CommentAgg.Comment", "Parent")
-                        .WithMany()
-                        .HasForeignKey("ParentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Parent");
-                });
 #pragma warning restore 612, 618
         }
     }

@@ -123,3 +123,8 @@ When adding a module, add domain/application tests beside the corresponding cate
 
 
 The unit-test suite also covers account registration/login/password flows, article and article-category application guards, comment moderation, and colleague/customer discount application behavior. These application tests use isolated mocks and assert that rejected operations do not write to repositories or invoke external services.
+
+
+### SQL Server comment-thread relationship
+
+Top-level comments keep `ParentId = 0`; reply comments store the parent's ID. The parent reference is application-managed rather than a required self-referencing SQL foreign key. The legacy self-FK conflicted with the zero sentinel and SQL Server's multiple-cascade-path restrictions. Migration `20261201180000_CommentParentReferenceIsApplicationManaged` removes that legacy FK while preserving existing `ParentId` values and index. Apply this migration to existing databases before deploying the new model.

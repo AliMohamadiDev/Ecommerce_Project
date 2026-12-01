@@ -71,30 +71,42 @@ public sealed class SqlServerPersistenceTests : IClassFixture<SqlServerFixture>
     }
 
     [Fact]
-    public async Task CommentContext_PersistsModerationStateAndParentReference()
+    public async Task CommentContext_PersistsRootAndReplyCommentsWithoutSelfCascadeForeignKey()
     {
         await using var database = await _fixture.CreateDatabaseAsync();
         var options = new DbContextOptionsBuilder<CommentContext>()
             .UseSqlServer(database.ConnectionString)
             .Options;
 
+        long rootCommentId;
         await using (var context = new CommentContext(options))
         {
             await context.Database.EnsureCreatedAsync();
-            var newComment = new Comment("Reader", "reader@example.com", "", "Message", 12, 1, 0);
-            newComment.Confirm();
-            context.Comments.Add(newComment);
+
+            var root = new Comment("Reader", "reader@example.com", "", "Root message", 12, 1, 0);
+            root.Confirm();
+            context.Comments.Add(root);
+            await context.SaveChangesAsync();
+            rootCommentId = root.Id;
+
+            var reply = new Comment("Author", "author@example.com", "", "Reply message", 12, 1, rootCommentId);
+            reply.Confirm();
+            context.Comments.Add(reply);
             await context.SaveChangesAsync();
         }
 
         await using var verification = new CommentContext(options);
-        var persistedComment = await verification.Comments.SingleAsync();
-        Assert.Equal(12, persistedComment.OwnerRecordId);
-        Assert.True(persistedComment.IsConfirmed);
-        Assert.False(persistedComment.IsCanceled);
-        Assert.Equal("reader@example.com", persistedComment.Email);
-    }
+        var persistedComments = await verification.Comments.OrderBy(x => x.Id).ToListAsync();
 
+        Assert.Equal(2, persistedComments.Count);
+        Assert.Equal(0, persistedComments[0].ParentId);
+        Assert.Equal(rootCommentId, persistedComments[1].ParentId);
+        Assert.All(persistedComments, comment =>
+        {
+            Assert.True(comment.IsConfirmed);
+            Assert.False(comment.IsCanceled);
+        });
+    }
     [Fact]
     public async Task DiscountContext_PersistsCustomerDiscountWindowAndReason()
     {

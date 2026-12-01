@@ -41,3 +41,8 @@ dotnet test Lampshade.sln --configuration Release --collect:"XPlat Code Coverage
 dotnet tool restore
 dotnet reportgenerator "-reports:TestResults/**/coverage.cobertura.xml" "-targetdir:coverage" "-reporttypes:Html;Cobertura;TextSummary"
 ```
+
+
+### SQL Server comment-thread relationship
+
+Top-level comments keep `ParentId = 0`; reply comments store the parent's ID. The parent reference is application-managed rather than a required self-referencing SQL foreign key. The legacy self-FK conflicted with the zero sentinel and SQL Server's multiple-cascade-path restrictions. Migration `20261201180000_CommentParentReferenceIsApplicationManaged` removes that legacy FK while preserving existing `ParentId` values and index. Apply this migration to existing databases before deploying the new model.
