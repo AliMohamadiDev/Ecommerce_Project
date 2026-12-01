@@ -1,18 +1,19 @@
-name: .NET build
+name: .NET build and test
 
 on:
   push:
     branches:
       - master
       - refactor/security-cart-payment-hardening
+      - test/coverage-and-src-layout
   pull_request:
     branches:
       - master
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -27,3 +28,22 @@ jobs:
 
       - name: Build solution
         run: dotnet build Lampshade.sln --no-restore --configuration Release
+
+      - name: Run unit, integration and architecture tests with coverage
+        run: dotnet test Lampshade.sln --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults --logger "trx;LogFileName=tests.trx"
+
+      - name: Restore local tools
+        run: dotnet tool restore
+
+      - name: Generate combined coverage report
+        run: dotnet reportgenerator "-reports:TestResults/**/coverage.cobertura.xml" "-targetdir:coverage" "-reporttypes:Html;Cobertura;TextSummary"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: |
+            TestResults/**
+            coverage/**
+          if-no-files-found: warn

@@ -78,3 +78,45 @@ The launch profile uses HTTPS on https://localhost:5001. Swagger is enabled only
 - Existing monetary properties still use double. A safe migration to decimal needs a separate schema and data-conversion plan.
 - Article descriptions are rendered encoded in the view as a safe default. If rich HTML article content is required, add a vetted HTML sanitizer and render only the sanitized output.
 - The repository currently has no automated test project. Exercise account registration/login, inventory adjustments, cash orders, gateway callbacks, duplicate callbacks, cart tampering, and comment submission in a staging database before production use.
+
+
+## Source and test layout
+
+All .NET application projects are under `src/`. Automated tests live under `tests/` and are included in `Lampshade.sln`:
+
+- `Ecommerce.UnitTests`: domain behavior, application services, password hashing, slug generation, and cart calculations.
+- `Ecommerce.IntegrationTests`: relational persistence tests against SQL Server in Docker using Testcontainers. These tests exercise EF Core mappings, relationships, and round-trip persistence.
+- `Ecommerce.ArchitectureTests`: dependency rules that keep domain assemblies independent from EF Core, infrastructure, presentation, and ASP.NET Core.
+
+## Running tests
+
+The solution targets .NET 6. Restore and build from the repository root:
+
+```bash
+dotnet restore Lampshade.sln
+dotnet build Lampshade.sln --configuration Release
+```
+
+Run all test categories:
+
+```bash
+dotnet test Lampshade.sln --configuration Release
+```
+
+The integration test project starts a SQL Server 2022 container. Docker must be running and able to pull `mcr.microsoft.com/mssql/server:2022-latest`.
+
+Generate Cobertura coverage files locally:
+
+```bash
+dotnet test Lampshade.sln --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults
+dotnet tool restore
+dotnet reportgenerator "-reports:TestResults/**/coverage.cobertura.xml" "-targetdir:coverage" "-reporttypes:Html;Cobertura;TextSummary"
+```
+
+GitHub Actions runs restore, build, all test projects, and combines coverage reports into a downloadable workflow artifact. EF Core migrations and generated files are excluded from coverage measurement. Coverage is reported separately from pass/fail: thresholds should be introduced per business-critical assembly once the baseline is measured, rather than hiding untested code behind an arbitrary repository-wide threshold.
+
+## Test strategy and extension rules
+
+Prefer unit tests for deterministic domain and application behavior. Use real SQL Server integration tests for provider-specific query translation, relational constraints, migrations, and transaction/concurrency behavior; EF Core InMemory is used only for isolated query-service tests and is not considered a substitute for relational integration coverage. Keep architecture rules in their own test project so dependency violations fail CI even when business tests pass.
+
+When adding a module, add domain/application tests beside the corresponding category in `Ecommerce.UnitTests`, persistence tests in `Ecommerce.IntegrationTests`, and dependency constraints in `Ecommerce.ArchitectureTests`. Use unique database names per integration test and never rely on a developer's local database or credentials.

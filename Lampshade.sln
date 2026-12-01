@@ -7,129 +7,135 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ShopManagement", "ShopManag
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SM.Domain", "SM.Domain", "{DF74930D-2AB5-4D62-B7F3-AFE975BA9A96}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Domain", "ShopMangement.Domain\ShopManagement.Domain.csproj", "{BFE218D8-B190-4603-B140-D384B0CE35EC}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Domain", "src\ShopMangement.Domain\ShopManagement.Domain.csproj", "{BFE218D8-B190-4603-B140-D384B0CE35EC}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "0_Framework", "0_Framework\0_Framework.csproj", "{4C1E9406-68FA-453A-B487-B4DD28CE74F0}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "0_Framework", "src\0_Framework\0_Framework.csproj", "{4C1E9406-68FA-453A-B487-B4DD28CE74F0}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SM.Application", "SM.Application", "{BFE03E67-2027-4EDE-B563-A49B0FB32579}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Application.Contracts", "ShopManagement.Application.Contracts\ShopManagement.Application.Contracts.csproj", "{A903E256-10C1-42AE-9874-06ED51DEF8FA}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Application.Contracts", "src\ShopManagement.Application.Contracts\ShopManagement.Application.Contracts.csproj", "{A903E256-10C1-42AE-9874-06ED51DEF8FA}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Application", "ShopManagement.Application\ShopManagement.Application.csproj", "{5FFDE229-8E27-4A66-AE5B-43DA9230B683}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Application", "src\ShopManagement.Application\ShopManagement.Application.csproj", "{5FFDE229-8E27-4A66-AE5B-43DA9230B683}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SM.Infrasructure", "SM.Infrasructure", "{9EE0403B-B524-464E-9040-03B39DFDAFA3}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Infrastructure.EFCore", "ShopManagement.Infrastructure.EFCore\ShopManagement.Infrastructure.EFCore.csproj", "{221278E3-6379-4754-BBEE-7CE522461067}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Infrastructure.EFCore", "src\ShopManagement.Infrastructure.EFCore\ShopManagement.Infrastructure.EFCore.csproj", "{221278E3-6379-4754-BBEE-7CE522461067}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Configuration", "ShopManagement.Configuration\ShopManagement.Configuration.csproj", "{FC90B293-6F53-4CEF-9929-C4B8195B8C05}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Configuration", "src\ShopManagement.Configuration\ShopManagement.Configuration.csproj", "{FC90B293-6F53-4CEF-9929-C4B8195B8C05}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ServiceHost", "ServiceHost\ServiceHost.csproj", "{4503AC7D-D8D0-4F54-A38E-8E612B84E15A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ServiceHost", "src\ServiceHost\ServiceHost.csproj", "{4503AC7D-D8D0-4F54-A38E-8E612B84E15A}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "01_LampshadeQuery", "01_LampshadeQuery\01_LampshadeQuery.csproj", "{61DF7451-6B92-4F87-AD4A-B537692CD258}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "01_LampshadeQuery", "src\01_LampshadeQuery\01_LampshadeQuery.csproj", "{61DF7451-6B92-4F87-AD4A-B537692CD258}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DiscountManagement", "DiscountManagement", "{061AD4AD-0F0C-4B78-966F-C3CBEEAB6C9A}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DM.Domain", "DM.Domain", "{3F5888D8-43E0-41F5-93AC-D40DDE969183}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Domain", "DiscountManagement.Domain\DiscountManagement.Domain.csproj", "{21A62E34-37C3-4F83-B38C-1BAE5AF607AE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Domain", "src\DiscountManagement.Domain\DiscountManagement.Domain.csproj", "{21A62E34-37C3-4F83-B38C-1BAE5AF607AE}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DM.Application", "DM.Application", "{871ECA9E-8A5F-4680-B6AB-02EFAA2D72D5}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Application.Contracts", "DiscountManagement.Application.Contracts\DiscountManagement.Application.Contracts.csproj", "{1D735B82-2DAD-4FDF-BF42-D9CA87AF514D}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Application.Contracts", "src\DiscountManagement.Application.Contracts\DiscountManagement.Application.Contracts.csproj", "{1D735B82-2DAD-4FDF-BF42-D9CA87AF514D}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Application", "DiscountMangement.Application\DiscountManagement.Application.csproj", "{39CDF101-BA98-4611-8974-40C62DB357AA}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Application", "src\DiscountMangement.Application\DiscountManagement.Application.csproj", "{39CDF101-BA98-4611-8974-40C62DB357AA}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DM.Infrustructure", "DM.Infrustructure", "{2C99FBCE-810C-4894-8FEB-F3EC16B9B438}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Infrastructure.EFCore", "DiscountManagement.Infrastructure.EFCore\DiscountManagement.Infrastructure.EFCore.csproj", "{D98333FA-8C32-4A99-BA87-932DFCFC0696}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Infrastructure.EFCore", "src\DiscountManagement.Infrastructure.EFCore\DiscountManagement.Infrastructure.EFCore.csproj", "{D98333FA-8C32-4A99-BA87-932DFCFC0696}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Configuration", "DiscountManagement.Configuration\DiscountManagement.Configuration.csproj", "{D8CBAC84-16CE-4575-ABAF-2455061296AC}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DiscountManagement.Configuration", "src\DiscountManagement.Configuration\DiscountManagement.Configuration.csproj", "{D8CBAC84-16CE-4575-ABAF-2455061296AC}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "InventoryManagement", "InventoryManagement", "{23FC95E6-F750-4034-8541-36E2825C8E3F}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IM.Domain", "IM.Domain", "{9DB07216-B1F9-467A-B611-0314AD97039E}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Domain", "InvnentoryManagement.Domain\InventoryManagement.Domain.csproj", "{B04D1385-B87B-4ADC-89AF-F2530CE92B8B}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Domain", "src\InvnentoryManagement.Domain\InventoryManagement.Domain.csproj", "{B04D1385-B87B-4ADC-89AF-F2530CE92B8B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IM.Application", "IM.Application", "{4B48FA65-BAEE-4744-A836-DC4354CBCC6F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Application.Contracts", "InventoryManagement.Application.Contracts\InventoryManagement.Application.Contracts.csproj", "{11D0A327-EEF7-4688-A1CE-F7461366A920}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Application.Contracts", "src\InventoryManagement.Application.Contracts\InventoryManagement.Application.Contracts.csproj", "{11D0A327-EEF7-4688-A1CE-F7461366A920}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IM.Infrastructure", "IM.Infrastructure", "{3983B643-C9BE-417D-8A44-FDEBB82BB47F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Infrastructure.EFCore", "InventoryManagement.Infrastructure.EFCore\InventoryManagement.Infrastructure.EFCore.csproj", "{60058EF4-D787-4D02-80B1-8021D7676660}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Infrastructure.EFCore", "src\InventoryManagement.Infrastructure.EFCore\InventoryManagement.Infrastructure.EFCore.csproj", "{60058EF4-D787-4D02-80B1-8021D7676660}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Infrastructure.Configuration", "InventoryManagement.Infrastructure.Configuration\InventoryManagement.Infrastructure.Configuration.csproj", "{06199F74-69DF-4045-9F97-DFCA0BD0E1BD}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Infrastructure.Configuration", "src\InventoryManagement.Infrastructure.Configuration\InventoryManagement.Infrastructure.Configuration.csproj", "{06199F74-69DF-4045-9F97-DFCA0BD0E1BD}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Application", "InventoryManagement.Application\InventoryManagement.Application.csproj", "{B56BA189-2AC8-4004-96FB-E3FE2E1336EA}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryManagement.Application", "src\InventoryManagement.Application\InventoryManagement.Application.csproj", "{B56BA189-2AC8-4004-96FB-E3FE2E1336EA}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BlogManagement", "BlogManagement", "{0C1F4F7B-E063-4830-8289-F88B178A724E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BM.Domain", "BM.Domain", "{E673FE7C-E86F-4E2C-B8DA-4583F04B5EE4}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Domain", "BlogManagement.Domain\BlogManagement.Domain.csproj", "{B78FAE3F-899A-4C0D-B8E7-79D35D1AF5F5}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Domain", "src\BlogManagement.Domain\BlogManagement.Domain.csproj", "{B78FAE3F-899A-4C0D-B8E7-79D35D1AF5F5}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BM.Application", "BM.Application", "{B7B8045D-8033-4E42-ABD9-1C1CFD81BAB3}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Application.Contracts", "BlogManagement.Application.Contracts\BlogManagement.Application.Contracts.csproj", "{DDA996F6-87F3-466A-A23B-B0EF3E4C4BA9}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Application.Contracts", "src\BlogManagement.Application.Contracts\BlogManagement.Application.Contracts.csproj", "{DDA996F6-87F3-466A-A23B-B0EF3E4C4BA9}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Application", "BlogManagement.Application\BlogManagement.Application.csproj", "{B740360A-A082-4F49-93E0-1CC87A257BBE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Application", "src\BlogManagement.Application\BlogManagement.Application.csproj", "{B740360A-A082-4F49-93E0-1CC87A257BBE}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BM.Infrastructure", "BM.Infrastructure", "{870F622F-16ED-4BEC-A423-11E537760A16}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Infrastructure.EFCore", "BlogManagement.Infrastructure.EFCore\BlogManagement.Infrastructure.EFCore.csproj", "{7D5007DF-4069-4AD4-B641-26B8B6681F7D}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Infrastructure.EFCore", "src\BlogManagement.Infrastructure.EFCore\BlogManagement.Infrastructure.EFCore.csproj", "{7D5007DF-4069-4AD4-B641-26B8B6681F7D}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Infrastructure.Configuration", "BlogManagement.Infrastructure.Configuration\BlogManagement.Infrastructure.Configuration.csproj", "{047AE1AF-28B2-488F-B771-DCCCB9597AF3}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BlogManagement.Infrastructure.Configuration", "src\BlogManagement.Infrastructure.Configuration\BlogManagement.Infrastructure.Configuration.csproj", "{047AE1AF-28B2-488F-B771-DCCCB9597AF3}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CommentManagement", "CommentManagement", "{36BBAA71-6735-406D-BD92-BDF6C6218FD3}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CM.Domain", "CM.Domain", "{892A9C6A-B090-45D0-BA89-9B1B95AAC6F7}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Domain", "CommentManagement.Domain\CommentManagement.Domain.csproj", "{C7B8766A-5452-4BCB-993E-8138285191E0}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Domain", "src\CommentManagement.Domain\CommentManagement.Domain.csproj", "{C7B8766A-5452-4BCB-993E-8138285191E0}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CM.Application", "CM.Application", "{824EC8E7-F715-44E1-B87D-0106B354391F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Application.Contracts", "CommentManagement.Application.Contracts\CommentManagement.Application.Contracts.csproj", "{87963F39-6649-4710-833C-2CB419672F96}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Application.Contracts", "src\CommentManagement.Application.Contracts\CommentManagement.Application.Contracts.csproj", "{87963F39-6649-4710-833C-2CB419672F96}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Application", "CommentManagement.Application\CommentManagement.Application.csproj", "{D33F8C04-4939-4EA4-9311-04BF93D0308B}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Application", "src\CommentManagement.Application\CommentManagement.Application.csproj", "{D33F8C04-4939-4EA4-9311-04BF93D0308B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CM.Infrastructure", "CM.Infrastructure", "{23612217-2626-4784-8418-1E5BEC0810A2}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Infrastructure.EFCore", "CommentManagement.Infrastructure.EFCore\CommentManagement.Infrastructure.EFCore.csproj", "{F34D682D-6B5A-46BE-9A6D-A6F55FAFC424}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Infrastructure.EFCore", "src\CommentManagement.Infrastructure.EFCore\CommentManagement.Infrastructure.EFCore.csproj", "{F34D682D-6B5A-46BE-9A6D-A6F55FAFC424}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Infrastructure.Configuration", "CommentManagement.Infrastructure.Configuration\CommentManagement.Infrastructure.Configuration.csproj", "{A786FDB4-4D43-46B3-843D-8D354B51FAB9}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CommentManagement.Infrastructure.Configuration", "src\CommentManagement.Infrastructure.Configuration\CommentManagement.Infrastructure.Configuration.csproj", "{A786FDB4-4D43-46B3-843D-8D354B51FAB9}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AccountManagement", "AccountManagement", "{F1EDF5DA-7E0B-4F37-85DD-23F32A32C549}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AM.Domain", "AM.Domain", "{8510989A-569A-4DAD-9331-37F5B82D37E6}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Domain", "AccountManagement.Domain\AccountManagement.Domain.csproj", "{8F1F0504-F786-4037-9571-6BF83B4E97B2}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Domain", "src\AccountManagement.Domain\AccountManagement.Domain.csproj", "{8F1F0504-F786-4037-9571-6BF83B4E97B2}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AM.Application", "AM.Application", "{C0BE6C0E-E6F1-4F14-A408-92FD7854104F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Application.Contracts", "AccountManagement.Application.Contracts\AccountManagement.Application.Contracts.csproj", "{9D5CEE48-D194-49E3-A6D3-5F440EEB475C}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Application.Contracts", "src\AccountManagement.Application.Contracts\AccountManagement.Application.Contracts.csproj", "{9D5CEE48-D194-49E3-A6D3-5F440EEB475C}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AM.Infrastructure", "AM.Infrastructure", "{1D1EFE20-65FA-4429-880E-3B0E83243274}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Infrastructure.EFCore", "AccountManagement.Infrastructure.EFCore\AccountManagement.Infrastructure.EFCore.csproj", "{2EABEBF1-932E-4750-BC14-4FC55E2F7268}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Infrastructure.EFCore", "src\AccountManagement.Infrastructure.EFCore\AccountManagement.Infrastructure.EFCore.csproj", "{2EABEBF1-932E-4750-BC14-4FC55E2F7268}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Application", "AccountManagement.Application\AccountManagement.Application.csproj", "{C757F2A9-1220-4BE7-B5CC-10D7517C23D3}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Application", "src\AccountManagement.Application\AccountManagement.Application.csproj", "{C757F2A9-1220-4BE7-B5CC-10D7517C23D3}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Infrastructure.Configuration", "AccountManagement.Infrastructure.Configuration\AccountManagement.Infrastructure.Configuration.csproj", "{B51780FA-1908-4800-8CD0-561C03E4861D}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AccountManagement.Infrastructure.Configuration", "src\AccountManagement.Infrastructure.Configuration\AccountManagement.Infrastructure.Configuration.csproj", "{B51780FA-1908-4800-8CD0-561C03E4861D}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Infrastructure.InventoryAcl", "ShopManagement.Infrastructure.InventoryAcl\ShopManagement.Infrastructure.InventoryAcl.csproj", "{6499771A-56B9-498C-AD48-5CB118249AA2}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShopManagement.Infrastructure.InventoryAcl", "src\ShopManagement.Infrastructure.InventoryAcl\ShopManagement.Infrastructure.InventoryAcl.csproj", "{6499771A-56B9-498C-AD48-5CB118249AA2}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SM.Presentation", "SM.Presentation", "{FFB95D38-527D-4ED8-BF64-C648140BB2D3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShopManagement.Presentation.Api", "ShopManagement.Presentation.Api\ShopManagement.Presentation.Api.csproj", "{BB5678C8-8C0A-4DB7-AE57-0937513F730B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShopManagement.Presentation.Api", "src\ShopManagement.Presentation.Api\ShopManagement.Presentation.Api.csproj", "{BB5678C8-8C0A-4DB7-AE57-0937513F730B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IM.Presentation", "IM.Presentation", "{F2DCC533-5339-4068-8B3A-9CB6114033D1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InventoryManagement.Presentation.Api", "InventoryManagement.Presentation.Api\InventoryManagement.Presentation.Api.csproj", "{FDE2ACC3-7558-4D06-A794-7A62CB316A6B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InventoryManagement.Presentation.Api", "src\InventoryManagement.Presentation.Api\InventoryManagement.Presentation.Api.csproj", "{FDE2ACC3-7558-4D06-A794-7A62CB316A6B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BM.Presentation", "BM.Presentation", "{C6F9748A-BE7A-459A-B80D-7707B5103458}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlogManagement.Presentation.Api", "BlogManagement.Presentation.Api\BlogManagement.Presentation.Api.csproj", "{90B4A7A2-9F4D-4095-AFAB-913793B6880F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlogManagement.Presentation.Api", "src\BlogManagement.Presentation.Api\BlogManagement.Presentation.Api.csproj", "{90B4A7A2-9F4D-4095-AFAB-913793B6880F}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ecommerce.UnitTests", "tests\Ecommerce.UnitTests\Ecommerce.UnitTests.csproj", "{C54F3108-2A37-4D68-B3AA-A6B332801A5D}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ecommerce.IntegrationTests", "tests\Ecommerce.IntegrationTests\Ecommerce.IntegrationTests.csproj", "{30E4A1A7-6E2F-44C7-B78E-CA699A903A10}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ecommerce.ArchitectureTests", "tests\Ecommerce.ArchitectureTests\Ecommerce.ArchitectureTests.csproj", "{B435E0F1-A45C-49E5-8B60-477C64DD4B14}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -285,6 +291,18 @@ Global
 		{90B4A7A2-9F4D-4095-AFAB-913793B6880F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{90B4A7A2-9F4D-4095-AFAB-913793B6880F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{90B4A7A2-9F4D-4095-AFAB-913793B6880F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C54F3108-2A37-4D68-B3AA-A6B332801A5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C54F3108-2A37-4D68-B3AA-A6B332801A5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C54F3108-2A37-4D68-B3AA-A6B332801A5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C54F3108-2A37-4D68-B3AA-A6B332801A5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{30E4A1A7-6E2F-44C7-B78E-CA699A903A10}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{30E4A1A7-6E2F-44C7-B78E-CA699A903A10}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{30E4A1A7-6E2F-44C7-B78E-CA699A903A10}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{30E4A1A7-6E2F-44C7-B78E-CA699A903A10}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B435E0F1-A45C-49E5-8B60-477C64DD4B14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B435E0F1-A45C-49E5-8B60-477C64DD4B14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B435E0F1-A45C-49E5-8B60-477C64DD4B14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B435E0F1-A45C-49E5-8B60-477C64DD4B14}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
