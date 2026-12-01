@@ -81,18 +81,18 @@ public sealed class SqlServerPersistenceTests : IClassFixture<SqlServerFixture>
         await using (var context = new CommentContext(options))
         {
             await context.Database.EnsureCreatedAsync();
-            var comment = new Comment("Reader", "reader@example.com", "", "Message", 12, 1, 0);
-            comment.Confirm();
-            context.Comments.Add(comment);
+            var newComment = new Comment("Reader", "reader@example.com", "", "Message", 12, 1, 0);
+            newComment.Confirm();
+            context.Comments.Add(newComment);
             await context.SaveChangesAsync();
         }
 
         await using var verification = new CommentContext(options);
-        var comment = await verification.Comments.SingleAsync();
-        Assert.Equal(12, comment.OwnerRecordId);
-        Assert.True(comment.IsConfirmed);
-        Assert.False(comment.IsCanceled);
-        Assert.Equal("reader@example.com", comment.Email);
+        var persistedComment = await verification.Comments.SingleAsync();
+        Assert.Equal(12, persistedComment.OwnerRecordId);
+        Assert.True(persistedComment.IsConfirmed);
+        Assert.False(persistedComment.IsCanceled);
+        Assert.Equal("reader@example.com", persistedComment.Email);
     }
 
     [Fact]
