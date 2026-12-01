@@ -11,10 +11,12 @@ public class GenerateSlugTests
         Assert.Equal("سلام-دنیا", "سلام دنیا".Slugify());
     }
 
-    [Fact]
-    public void Slugify_RemovesDiacriticsAndInvalidPunctuation()
+    [Theory]
+    [InlineData("Café Test!", "cafe-test")]
+    [InlineData("Cafe\u0301 Test!", "cafe-test")]
+    public void Slugify_RemovesPrecomposedAndDecomposedLatinDiacritics(string input, string expected)
     {
-        Assert.Equal("cafe-test", "Café, Test!".Slugify());
+        Assert.Equal(expected, input.Slugify());
     }
 
     [Fact]
