@@ -23,9 +23,13 @@
   <ItemGroup>
     <ProjectReference Include="../../src/0_Framework/0_Framework.csproj" />
     <ProjectReference Include="../../src/01_LampshadeQuery/01_LampshadeQuery.csproj" />
+    <ProjectReference Include="../../src/AccountManagement.Application/AccountManagement.Application.csproj" />
     <ProjectReference Include="../../src/AccountManagement.Domain/AccountManagement.Domain.csproj" />
+    <ProjectReference Include="../../src/BlogManagement.Application/BlogManagement.Application.csproj" />
     <ProjectReference Include="../../src/BlogManagement.Domain/BlogManagement.Domain.csproj" />
+    <ProjectReference Include="../../src/CommentManagement.Application/CommentManagement.Application.csproj" />
     <ProjectReference Include="../../src/CommentManagement.Domain/CommentManagement.Domain.csproj" />
+    <ProjectReference Include="../../src/DiscountMangement.Application/DiscountManagement.Application.csproj" />
     <ProjectReference Include="../../src/DiscountManagement.Domain/DiscountManagement.Domain.csproj" />
     <ProjectReference Include="../../src/InventoryManagement.Application/InventoryManagement.Application.csproj" />
     <ProjectReference Include="../../src/InvnentoryManagement.Domain/InventoryManagement.Domain.csproj" />

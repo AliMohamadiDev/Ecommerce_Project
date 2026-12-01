@@ -120,3 +120,6 @@ GitHub Actions runs restore, build, all test projects, and combines coverage rep
 Prefer unit tests for deterministic domain and application behavior. Use real SQL Server integration tests for provider-specific query translation, relational constraints, migrations, and transaction/concurrency behavior; EF Core InMemory is used only for isolated query-service tests and is not considered a substitute for relational integration coverage. Keep architecture rules in their own test project so dependency violations fail CI even when business tests pass.
 
 When adding a module, add domain/application tests beside the corresponding category in `Ecommerce.UnitTests`, persistence tests in `Ecommerce.IntegrationTests`, and dependency constraints in `Ecommerce.ArchitectureTests`. Use unique database names per integration test and never rely on a developer's local database or credentials.
+
+
+The unit-test suite also covers account registration/login/password flows, article and article-category application guards, comment moderation, and colleague/customer discount application behavior. These application tests use isolated mocks and assert that rejected operations do not write to repositories or invoke external services.
