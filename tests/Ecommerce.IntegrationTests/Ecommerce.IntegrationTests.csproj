@@ -20,6 +20,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/AccountManagement.Infrastructure.EFCore/AccountManagement.Infrastructure.EFCore.csproj" />
+    <ProjectReference Include="../../src/BlogManagement.Infrastructure.EFCore/BlogManagement.Infrastructure.EFCore.csproj" />
+    <ProjectReference Include="../../src/CommentManagement.Infrastructure.EFCore/CommentManagement.Infrastructure.EFCore.csproj" />
+    <ProjectReference Include="../../src/DiscountManagement.Infrastructure.EFCore/DiscountManagement.Infrastructure.EFCore.csproj" />
     <ProjectReference Include="../../src/InventoryManagement.Infrastructure.EFCore/InventoryManagement.Infrastructure.EFCore.csproj" />
     <ProjectReference Include="../../src/ShopManagement.Infrastructure.EFCore/ShopManagement.Infrastructure.EFCore.csproj" />
   </ItemGroup>

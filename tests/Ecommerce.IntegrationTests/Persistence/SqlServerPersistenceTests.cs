@@ -1,4 +1,12 @@
 using Ecommerce.IntegrationTests.Infrastructure;
+using AccountManagement.Domain.RoleAgg;
+using AccountManagement.Infrastructure.EFCore;
+using BlogManagement.Domain.ArticleCategoryAgg;
+using BlogManagement.Infrastructure.EFCore;
+using CommentManagement.Domain.CommentAgg;
+using CommentManagement.Infrastructure.EFCore;
+using DiscountManagement.Domain.CustomerDiscountAgg;
+using DiscountManagement.Infrastructure.EFCore;
 using InventoryManagement.Domain.InventoryAgg;
 using InventoryManagement.Infrastructure.EFCore;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +23,103 @@ public sealed class SqlServerPersistenceTests : IClassFixture<SqlServerFixture>
     public SqlServerPersistenceTests(SqlServerFixture fixture)
     {
         _fixture = fixture;
+    }
+
+    [Fact]
+    public async Task AccountContext_PersistsRoleAndOwnedPermissions()
+    {
+        await using var database = await _fixture.CreateDatabaseAsync();
+        var options = new DbContextOptionsBuilder<AccountContext>()
+            .UseSqlServer(database.ConnectionString)
+            .Options;
+
+        await using (var context = new AccountContext(options))
+        {
+            await context.Database.EnsureCreatedAsync();
+            context.Roles.Add(new Role("Content Editor", new List<Permission> { new(10), new(20) }));
+            await context.SaveChangesAsync();
+        }
+
+        await using var verification = new AccountContext(options);
+        var role = await verification.Roles.SingleAsync();
+        Assert.Equal("Content Editor", role.Name);
+        Assert.Equal(new[] { 10, 20 }, role.Permissions.Select(x => x.Code));
+    }
+
+    [Fact]
+    public async Task BlogContext_PersistsArticleCategory()
+    {
+        await using var database = await _fixture.CreateDatabaseAsync();
+        var options = new DbContextOptionsBuilder<BlogContext>()
+            .UseSqlServer(database.ConnectionString)
+            .Options;
+
+        await using (var context = new BlogContext(options))
+        {
+            await context.Database.EnsureCreatedAsync();
+            context.ArticleCategories.Add(new ArticleCategory(
+                "Engineering", "cover.png", "alt", "title", "Category description",
+                1, "engineering", "dotnet", "Meta description", "https://example.com/engineering"));
+            await context.SaveChangesAsync();
+        }
+
+        await using var verification = new BlogContext(options);
+        var category = await verification.ArticleCategories.SingleAsync();
+        Assert.Equal("Engineering", category.Name);
+        Assert.Equal("engineering", category.Slug);
+        Assert.Equal(1, category.ShowOrder);
+    }
+
+    [Fact]
+    public async Task CommentContext_PersistsModerationStateAndParentReference()
+    {
+        await using var database = await _fixture.CreateDatabaseAsync();
+        var options = new DbContextOptionsBuilder<CommentContext>()
+            .UseSqlServer(database.ConnectionString)
+            .Options;
+
+        await using (var context = new CommentContext(options))
+        {
+            await context.Database.EnsureCreatedAsync();
+            var comment = new Comment("Reader", "reader@example.com", "", "Message", 12, 1, 0);
+            comment.Confirm();
+            context.Comments.Add(comment);
+            await context.SaveChangesAsync();
+        }
+
+        await using var verification = new CommentContext(options);
+        var comment = await verification.Comments.SingleAsync();
+        Assert.Equal(12, comment.OwnerRecordId);
+        Assert.True(comment.IsConfirmed);
+        Assert.False(comment.IsCanceled);
+        Assert.Equal("reader@example.com", comment.Email);
+    }
+
+    [Fact]
+    public async Task DiscountContext_PersistsCustomerDiscountWindowAndReason()
+    {
+        await using var database = await _fixture.CreateDatabaseAsync();
+        var options = new DbContextOptionsBuilder<DiscountContext>()
+            .UseSqlServer(database.ConnectionString)
+            .Options;
+
+        var start = new DateTime(2026, 1, 1);
+        var end = new DateTime(2026, 2, 1);
+
+        await using (var context = new DiscountContext(options))
+        {
+            await context.Database.EnsureCreatedAsync();
+            context.CustomerDiscounts.Add(new CustomerDiscount(23, 15, start, end, "New year"));
+            await context.SaveChangesAsync();
+        }
+
+        await using var verification = new DiscountContext(options);
+        var discount = await verification.CustomerDiscounts.SingleAsync();
+        Assert.Equal(23, discount.ProductId);
+        Assert.Equal(15, discount.DiscountRate);
+        Assert.Equal(start, discount.StartDate);
+        Assert.Equal(end, discount.EndDate);
+        Assert.Equal("New year", discount.Reason);
     }
 
     [Fact]
