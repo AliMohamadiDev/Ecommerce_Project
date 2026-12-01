@@ -1,0 +1,60 @@
+name: .NET build and test
+
+on:
+  push:
+    branches:
+      - master
+      - refactor/security-cart-payment-hardening
+  pull_request:
+    branches:
+      - master
+
+concurrency:
+  group: ecommerce-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 6 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+
+      - name: Restore solution
+        run: dotnet restore Lampshade.sln
+
+      - name: Build solution
+        run: dotnet build Lampshade.sln --no-restore --configuration Release
+
+      - name: Run unit tests
+        run: dotnet test tests/Ecommerce.UnitTests/Ecommerce.UnitTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults/Unit --logger "trx;LogFileName=unit-tests.trx"
+
+      - name: Run architecture tests
+        run: dotnet test tests/Ecommerce.ArchitectureTests/Ecommerce.ArchitectureTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults/Architecture --logger "trx;LogFileName=architecture-tests.trx"
+
+      - name: Run SQL Server integration tests
+        run: timeout --signal=INT 15m dotnet test tests/Ecommerce.IntegrationTests/Ecommerce.IntegrationTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults/Integration --logger "trx;LogFileName=integration-tests.trx"
+
+      - name: Restore local tools
+        if: always()
+        run: dotnet tool restore
+
+      - name: Generate combined coverage report
+        if: always() && hashFiles('TestResults/**/coverage.cobertura.xml') != ''
+        run: dotnet reportgenerator "-reports:TestResults/**/coverage.cobertura.xml" "-targetdir:coverage" "-reporttypes:Html;Cobertura;TextSummary"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: |
+            TestResults/**
+            coverage/**
+          if-no-files-found: warn
