@@ -345,7 +345,7 @@ public class RepositoryTests
         var details = repository.GetDetails(picture.Id);
         var withProduct = repository.GetWithProductAndCategory(picture.Id);
 
-        Assert.Equal("detail.png", details.Picture);
+        Assert.Equal("alt", details.PictureAlt);
         Assert.Equal("Picture owner", result.Product);
         Assert.Equal("Test category", withProduct.Product.Category.Name);
     }
@@ -365,7 +365,8 @@ public class RepositoryTests
         var details = repository.GetDetails(slide.Id);
 
         Assert.True(result.IsRemoved);
-        Assert.Equal("hero.png", details.Picture ?? result.Picture);
+        Assert.Equal("hero.png", result.Picture);
+        Assert.Equal("heading", details.Heading);
         Assert.Equal("/shop", details.Link);
     }
 
