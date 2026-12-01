@@ -4,20 +4,20 @@ using Xunit;
 
 namespace Ecommerce.UnitTests.Framework;
 
-public class ZarinpalFactoryTests
+public class ZarinPalFactoryTests
 {
     [Fact]
     public void Constructor_RejectsUnsupportedGatewayPrefix()
     {
         var configuration = CreateConfiguration(("Payment:method", "invalid"));
 
-        Assert.Throws<InvalidOperationException>(() => new ZarinpalFactory(configuration));
+        Assert.Throws<InvalidOperationException>(() => new ZarinPalFactory(configuration));
     }
 
     [Fact]
     public void CreatePaymentRequest_RejectsNonPositiveOrderId()
     {
-        var factory = new ZarinpalFactory(CreateConfiguration(
+        var factory = new ZarinPalFactory(CreateConfiguration(
             ("Payment:method", "sandbox"),
             ("Payment:merchant", "valid-merchant"),
             ("Payment:siteUrl", "https://shop.example.com")));
@@ -31,7 +31,7 @@ public class ZarinpalFactoryTests
     [InlineData("not-a-url")]
     public void CreatePaymentRequest_RequiresAnAbsoluteHttpsCallbackBaseUrl(string siteUrl)
     {
-        var factory = new ZarinpalFactory(CreateConfiguration(
+        var factory = new ZarinPalFactory(CreateConfiguration(
             ("Payment:method", "sandbox"),
             ("Payment:merchant", "valid-merchant"),
             ("Payment:siteUrl", siteUrl)));
@@ -47,7 +47,7 @@ public class ZarinpalFactoryTests
     [InlineData("2147483648")]
     public void CreatePaymentRequest_RejectsInvalidAmountsBeforeCallingGateway(string amount)
     {
-        var factory = new ZarinpalFactory(CreateConfiguration(
+        var factory = new ZarinPalFactory(CreateConfiguration(
             ("Payment:method", "sandbox"),
             ("Payment:merchant", "valid-merchant"),
             ("Payment:siteUrl", "https://shop.example.com")));
@@ -59,7 +59,7 @@ public class ZarinpalFactoryTests
     [Fact]
     public void CreatePaymentRequest_RequiresMerchantConfigurationBeforeNetworkCall()
     {
-        var factory = new ZarinpalFactory(CreateConfiguration(
+        var factory = new ZarinPalFactory(CreateConfiguration(
             ("Payment:method", "sandbox"),
             ("Payment:siteUrl", "https://shop.example.com")));
 
@@ -72,12 +72,14 @@ public class ZarinpalFactoryTests
     [Fact]
     public void CreateVerificationRequest_RejectsEmptyAuthorityBeforeNetworkCall()
     {
-        var factory = new ZarinpalFactory(CreateConfiguration(
+        var factory = new ZarinPalFactory(CreateConfiguration(
             ("Payment:method", "sandbox"),
             ("Payment:merchant", "valid-merchant")));
 
         Assert.Throws<ArgumentException>(() =>
-            factory.CreateVerificationRequest(" ", "1000"));
+        {
+            factory.CreateVerificationRequest(" ", "1000");
+        });
     }
 
     private static IConfiguration CreateConfiguration(params (string Key, string Value)[] values)
