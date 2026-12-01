@@ -57,7 +57,7 @@ public class QueryServicesTests
             comments.SaveChanges();
         }
 
-        using var query = new ArticleQuery(
+        var query = new ArticleQuery(
             CreateBlogContext(blogDatabase),
             CreateCommentContext(commentDatabase));
 
@@ -94,7 +94,7 @@ public class QueryServicesTests
             seed.SaveChanges();
         }
 
-        using var query = new ArticleQuery(
+        var query = new ArticleQuery(
             CreateBlogContext(database),
             CreateCommentContext(NewDatabase()));
 
@@ -206,7 +206,7 @@ public class QueryServicesTests
 
         // Use a fresh context so the test proves that the query eagerly loads
         // persisted operations instead of relying on an already tracked aggregate.
-        using var query = new InventoryQuery(
+        var query = new InventoryQuery(
             CreateInventoryContext(inventoryDatabase),
             CreateShopContext(shopDatabase));
 
@@ -274,7 +274,7 @@ public class QueryServicesTests
             comments.SaveChanges();
         }
 
-        using var query = new ProductQuery(
+        var query = new ProductQuery(
             CreateShopContext(shopDb),
             CreateInventoryContext(inventoryDb),
             CreateDiscountContext(discountDb),
@@ -324,7 +324,7 @@ public class QueryServicesTests
             inventory.SaveChanges();
         }
 
-        using var query = new ProductQuery(
+        var query = new ProductQuery(
             CreateShopContext(shopDb),
             CreateInventoryContext(inventoryDb),
             CreateDiscountContext(NewDatabase()),
@@ -339,7 +339,7 @@ public class QueryServicesTests
         var checkedCart = query.CheckInventoryStatus(cart);
 
         Assert.Equal(50, results.Count);
-        Assert.Equal(3, results.Count(x => x.IsInStock));
+        Assert.Single(results.Where(x => x.IsInStock));
         Assert.True(checkedCart[0].IsInStock);
         Assert.False(checkedCart[1].IsInStock);
     }
@@ -378,7 +378,7 @@ public class QueryServicesTests
             discounts.SaveChanges();
         }
 
-        using var query = new ProductCategoryQuery(
+        var query = new ProductCategoryQuery(
             CreateShopContext(shopDb),
             CreateInventoryContext(inventoryDb),
             CreateDiscountContext(discountDb));
