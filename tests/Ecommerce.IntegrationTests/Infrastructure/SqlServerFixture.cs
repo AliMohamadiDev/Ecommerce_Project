@@ -13,11 +13,18 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public string ConnectionString => _container.GetConnectionString();
 
-    public Task InitializeAsync() => _container.StartAsync();
+    public async Task InitializeAsync()
+    {
+        Console.WriteLine("Starting the SQL Server Testcontainer.");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        await _container.StartAsync(timeout.Token);
+        Console.WriteLine("SQL Server Testcontainer is ready.");
+    }
 
     public async Task DisposeAsync()
     {
-        await _container.DisposeAsync();
+        Console.WriteLine("Stopping the SQL Server Testcontainer.");
+        await _container.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(60));
     }
 
     public async Task<SqlServerTestDatabase> CreateDatabaseAsync()
@@ -25,18 +32,21 @@ public sealed class SqlServerFixture : IAsyncLifetime
         var name = "EcommerceTests_" + Guid.NewGuid().ToString("N");
         var masterBuilder = new SqlConnectionStringBuilder(ConnectionString)
         {
-            InitialCatalog = "master"
+            InitialCatalog = "master",
+            ConnectTimeout = 30
         };
 
         await using var connection = new SqlConnection(masterBuilder.ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
+        command.CommandTimeout = 30;
         command.CommandText = $"CREATE DATABASE [{name}]";
         await command.ExecuteNonQueryAsync();
 
         var databaseBuilder = new SqlConnectionStringBuilder(ConnectionString)
         {
-            InitialCatalog = name
+            InitialCatalog = name,
+            ConnectTimeout = 30
         };
 
         return new SqlServerTestDatabase(this, name, databaseBuilder.ConnectionString);
@@ -46,12 +56,14 @@ public sealed class SqlServerFixture : IAsyncLifetime
     {
         var masterBuilder = new SqlConnectionStringBuilder(ConnectionString)
         {
-            InitialCatalog = "master"
+            InitialCatalog = "master",
+            ConnectTimeout = 30
         };
 
         await using var connection = new SqlConnection(masterBuilder.ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
+        command.CommandTimeout = 30;
         command.CommandText = $"IF DB_ID(N'{name}') IS NOT NULL BEGIN ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]; END";
         await command.ExecuteNonQueryAsync();
     }

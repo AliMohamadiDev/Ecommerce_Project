@@ -32,8 +32,14 @@ jobs:
       - name: Build solution
         run: dotnet build Lampshade.sln --no-restore --configuration Release
 
-      - name: Run unit, integration and architecture tests with coverage
-        run: dotnet test Lampshade.sln --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults --logger "trx;LogFileName=tests.trx"
+      - name: Run unit tests
+        run: dotnet test tests/Ecommerce.UnitTests/Ecommerce.UnitTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults/Unit --logger "trx;LogFileName=unit-tests.trx"
+
+      - name: Run architecture tests
+        run: dotnet test tests/Ecommerce.ArchitectureTests/Ecommerce.ArchitectureTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults/Architecture --logger "trx;LogFileName=architecture-tests.trx"
+
+      - name: Run SQL Server integration tests
+        run: timeout --signal=INT 15m dotnet test tests/Ecommerce.IntegrationTests/Ecommerce.IntegrationTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory TestResults/Integration --logger "trx;LogFileName=integration-tests.trx"
 
       - name: Restore local tools
         if: always()
