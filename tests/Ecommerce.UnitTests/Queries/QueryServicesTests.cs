@@ -313,7 +313,7 @@ public class QueryServicesTests
             }
 
             shop.SaveChanges();
-            productId = shop.Products.OrderBy(x => x.Id).First().Id;
+            productId = shop.Products.OrderByDescending(x => x.Id).First().Id;
         }
 
         using (var inventory = CreateInventoryContext(inventoryDb))
@@ -339,7 +339,7 @@ public class QueryServicesTests
         var checkedCart = query.CheckInventoryStatus(cart);
 
         Assert.Equal(50, results.Count);
-        Assert.Single(results.Where(x => x.IsInStock));
+        Assert.Single(results, x => x.IsInStock);
         Assert.True(checkedCart[0].IsInStock);
         Assert.False(checkedCart[1].IsInStock);
     }
