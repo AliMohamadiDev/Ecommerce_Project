@@ -1,4 +1,4 @@
-﻿using _0_Framework.Application;
+using _0_Framework.Application;
 using _01_LampshadeQuery.Contracts.Article;
 using _01_LampshadeQuery.Contracts.ArticleCategory;
 using BlogManagement.Domain.ArticleAgg;
@@ -19,7 +19,9 @@ public class ArticleCategoryQuery : IArticleCategoryQuery
     public ArticleCategoryQueryModel GetArticleCategory(string slug)
     {
         var articleCategory = _blogContext.ArticleCategories
-            .Include(x=>x.Articles)
+            .AsNoTracking()
+            .Include(x => x.Articles)
+            .Where(x => x.Slug == slug)
             .Select(x => new ArticleCategoryQueryModel
             {
                 Slug = x.Slug,
@@ -33,9 +35,21 @@ public class ArticleCategoryQuery : IArticleCategoryQuery
                 CanonicalAddress = x.CanonicalAddress,
                 ArticlesCount = x.Articles.Count,
                 Articles = MapArticles(x.Articles)
-            }).FirstOrDefault(x => x.Slug == slug)!;
+            })
+            .FirstOrDefault();
 
-        articleCategory.KeywordList = articleCategory.Keywords.Split(",").ToList();
+        if (articleCategory is null)
+            return new ArticleCategoryQueryModel
+            {
+                Articles = new List<ArticleQueryModel>(),
+                KeywordList = new List<string>(),
+                Keywords = string.Empty
+            };
+
+        articleCategory.KeywordList = string.IsNullOrWhiteSpace(articleCategory.Keywords)
+            ? new List<string>()
+            : articleCategory.Keywords.Split(
+                ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
         return articleCategory;
     }
@@ -57,6 +71,7 @@ public class ArticleCategoryQuery : IArticleCategoryQuery
     public List<ArticleCategoryQueryModel> GetArticleCategories()
     {
         return _blogContext.ArticleCategories
+            .AsNoTracking()
             .Include(x => x.Articles)
             .Select(x => new ArticleCategoryQueryModel
             {
@@ -66,6 +81,7 @@ public class ArticleCategoryQuery : IArticleCategoryQuery
                 PictureTitle = x.PictureTitle,
                 Slug = x.Slug,
                 ArticlesCount = x.Articles.Count
-            }).ToList();
+            })
+            .ToList();
     }
 }

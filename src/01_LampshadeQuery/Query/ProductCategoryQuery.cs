@@ -1,4 +1,4 @@
-﻿using _0_Framework.Application;
+using _0_Framework.Application;
 using _01_LampshadeQuery.Contracts.Product;
 using _01_LampshadeQuery.Contracts.ProductCategory;
 using DiscountManagement.Infrastructure.EFCore;
@@ -25,16 +25,22 @@ public class ProductCategoryQuery : IProductCategoryQuery
 
     public ProductCategoryQueryModel GetProductCategoryWithProductsBy(string slug)
     {
-        var inventory = _inventoryContext.Inventory.Select(x =>
-            new { x.ProductId, x.UnitPrice }).ToList();
+        var inventory = _inventoryContext.Inventory
+            .AsNoTracking()
+            .Select(x => new { x.ProductId, x.UnitPrice })
+            .ToList();
 
         var discounts = _discountContext.CustomerDiscounts
+            .AsNoTracking()
             .Where(x => x.StartDate < DateTime.Now && x.EndDate > DateTime.Now)
-            .Select(x => new { x.DiscountRate, x.ProductId, x.EndDate }).ToList();
+            .Select(x => new { x.DiscountRate, x.ProductId, x.EndDate })
+            .ToList();
 
         var category = _shopContext.ProductCategories
+            .AsNoTracking()
             .Include(x => x.Products)
             .ThenInclude(x => x.Category)
+            .Where(x => x.Slug == slug)
             .Select(x => new ProductCategoryQueryModel
             {
                 Id = x.Id,
@@ -44,58 +50,67 @@ public class ProductCategoryQuery : IProductCategoryQuery
                 Description = x.Description,
                 Slug = x.Slug,
                 Products = MapProducts(x.Products)
-            }).AsNoTracking().FirstOrDefault(x => x.Slug == slug);
-        
-            foreach (var product in category.Products)
-            {
-                var productInventory = inventory.FirstOrDefault(x => x.ProductId == product.Id);
+            })
+            .FirstOrDefault();
 
-                if (productInventory is not null)
-                {
-                    var price = productInventory.UnitPrice;
-                    product.Price = price.ToMoney()!;
+        if (category is null)
+            return new ProductCategoryQueryModel { Products = new List<ProductQueryModel>() };
 
-                    var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
+        foreach (var product in category.Products)
+        {
+            var productInventory = inventory.FirstOrDefault(x => x.ProductId == product.Id);
+            if (productInventory is null)
+                continue;
 
-                    if (discount is not null)
-                    {
-                        var discountRate = discount.DiscountRate;
-                        product.DiscountRate = discountRate;
-                        product.HasDiscount = discountRate > 0;
-                        product.DiscountExpireDate = discount.EndDate.ToDiscountFormat();
-                        var discountAmount = Math.Round((price * discountRate) / 100);
-                        product.PriceWithDiscount = (price - discountAmount).ToMoney();
-                    }
-                }
-            }
-        
+            var price = productInventory.UnitPrice;
+            product.Price = price.ToMoney()!;
+
+            var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
+            if (discount is null)
+                continue;
+
+            var discountRate = Math.Clamp(discount.DiscountRate, 0, 100);
+            product.DiscountRate = discountRate;
+            product.HasDiscount = discountRate > 0;
+            product.DiscountExpireDate = discount.EndDate.ToDiscountFormat();
+            var discountAmount = Math.Round((price * discountRate) / 100d);
+            product.PriceWithDiscount = (price - discountAmount).ToMoney();
+        }
 
         return category;
     }
 
     public List<ProductCategoryQueryModel> GetProductCategories()
     {
-        return _shopContext.ProductCategories.Select(x => new ProductCategoryQueryModel
-        {
-            Id = x.Id,
-            Name = x.Name,
-            Picture = x.Picture,
-            PictureAlt = x.PictureAlt,
-            PictureTitle = x.PictureTitle,
-            Slug = x.Slug
-        }).AsNoTracking().ToList();
+        return _shopContext.ProductCategories
+            .AsNoTracking()
+            .Select(x => new ProductCategoryQueryModel
+            {
+                Id = x.Id,
+                Name = x.Name,
+                Picture = x.Picture,
+                PictureAlt = x.PictureAlt,
+                PictureTitle = x.PictureTitle,
+                Slug = x.Slug
+            })
+            .ToList();
     }
 
     public List<ProductCategoryQueryModel> GetProductCategoriesWithProducts()
     {
-        var inventory = _inventoryContext.Inventory.Select(x =>
-            new {x.ProductId, x.UnitPrice}).ToList();
+        var inventory = _inventoryContext.Inventory
+            .AsNoTracking()
+            .Select(x => new { x.ProductId, x.UnitPrice })
+            .ToList();
 
         var discounts = _discountContext.CustomerDiscounts
+            .AsNoTracking()
             .Where(x => x.StartDate < DateTime.Now && x.EndDate > DateTime.Now)
-            .Select(x => new {x.DiscountRate, x.ProductId}).ToList();
+            .Select(x => new { x.DiscountRate, x.ProductId })
+            .ToList();
 
         var categories = _shopContext.ProductCategories
+            .AsNoTracking()
             .Include(x => x.Products)
             .ThenInclude(x => x.Category)
             .Select(x => new ProductCategoryQueryModel
@@ -103,30 +118,29 @@ public class ProductCategoryQuery : IProductCategoryQuery
                 Id = x.Id,
                 Name = x.Name,
                 Products = MapProducts(x.Products)
-            }).AsNoTracking().ToList();
+            })
+            .ToList();
 
         foreach (var category in categories)
         {
             foreach (var product in category.Products)
             {
                 var productInventory = inventory.FirstOrDefault(x => x.ProductId == product.Id);
+                if (productInventory is null)
+                    continue;
 
-                if (productInventory is not null)
-                {
-                    var price = productInventory.UnitPrice;
-                    product.Price = price.ToMoney()!;
+                var price = productInventory.UnitPrice;
+                product.Price = price.ToMoney()!;
 
-                    var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
+                var discount = discounts.FirstOrDefault(x => x.ProductId == product.Id);
+                if (discount is null)
+                    continue;
 
-                    if (discount is not null)
-                    {
-                        var discountRate = discount.DiscountRate;
-                        product.DiscountRate = discountRate;
-                        product.HasDiscount = discountRate > 0;
-                        var discountAmount = Math.Round((price * discountRate) / 100);
-                        product.PriceWithDiscount = (price - discountAmount).ToMoney();
-                    }
-                }
+                var discountRate = Math.Clamp(discount.DiscountRate, 0, 100);
+                product.DiscountRate = discountRate;
+                product.HasDiscount = discountRate > 0;
+                var discountAmount = Math.Round((price * discountRate) / 100d);
+                product.PriceWithDiscount = (price - discountAmount).ToMoney();
             }
         }
 

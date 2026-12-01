@@ -1,5 +1,6 @@
-﻿using _01_LampshadeQuery.Contracts.Inventory;
+using _01_LampshadeQuery.Contracts.Inventory;
 using InventoryManagement.Infrastructure.EFCore;
+using Microsoft.EntityFrameworkCore;
 using ShopManagement.Infrastructure.EFCore;
 
 namespace _01_LampshadeQuery.Query;
@@ -17,11 +18,22 @@ public class InventoryQuery : IInventoryQuery
 
     public StockStatus CheckStock(IsInStock command)
     {
-        var inventory = _inventoryContext.Inventory.FirstOrDefault(x => x.ProductId == command.ProductId);
+        if (command is null || command.ProductId <= 0 || command.Count <= 0)
+            return new StockStatus { IsStock = false };
+
+        var inventory = _inventoryContext.Inventory
+            .AsNoTracking()
+            .Include(x => x.Operations)
+            .FirstOrDefault(x => x.ProductId == command.ProductId);
+
         if (inventory is null || inventory.CalculateCurrentCount() < command.Count)
         {
-            var product = _shopContext.Products.Select(x => new {x.Id, x.Name})
-                .FirstOrDefault(x => x.Id == command.ProductId);
+            var product = _shopContext.Products
+                .AsNoTracking()
+                .Where(x => x.Id == command.ProductId)
+                .Select(x => new { x.Id, x.Name })
+                .FirstOrDefault();
+
             return new StockStatus
             {
                 IsStock = false,
@@ -29,9 +41,6 @@ public class InventoryQuery : IInventoryQuery
             };
         }
 
-        return new StockStatus
-        {
-            IsStock = true
-        };
+        return new StockStatus { IsStock = true };
     }
 }
