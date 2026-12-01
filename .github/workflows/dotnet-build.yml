@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - refactor/security-cart-payment-hardening
   pull_request:
     branches:
       - master
